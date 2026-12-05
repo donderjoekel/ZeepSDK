@@ -2,13 +2,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using BepInEx.Bootstrap;
 using BepInEx.Logging;
 using BugsnagUnity;
 using BugsnagUnity.Payload;
 using JetBrains.Annotations;
-using Steamworks;
-using UnityEngine;
 using ZeepSDK.BugReporting.Patches;
 using ZeepSDK.External.Cysharp.Threading.Tasks;
 using ZeepSDK.External.Cysharp.Threading.Tasks.Triggers;
@@ -23,17 +20,17 @@ namespace ZeepSDK.Crashlytics;
 [PublicAPI]
 public static class CrashlyticsApi
 {
-    private const string ExplicitConsentKey = "ZeepSDK.HasExplicitCrashlyticsConsent2";
-    private const string NoticeSeenKey = "ZeepSDK.HasSeenCrashlyticsNotice2";
     private static readonly ManualLogSource _logger = LoggerFactory.GetLogger(typeof(CrashlyticsApi));
+    private static readonly ICrashReporter _reporter = new BugsnagCrashReporter(AddOnSend);
+    private static CrashlyticsConsentPolicy _policy;
     private static CrashlyticsConsentDrawer _consentDrawer;
-    private static bool _canInitialize;
-    private static bool _initialized;
 
     internal static void Initialize()
     {
         Shutdown();
-        _initialized = true;
+        _policy = new CrashlyticsConsentPolicy(
+            new PlayerPrefsConsentStore(Plugin.Instance.ConsentToCrashlytics),
+            _reporter);
         OpenUIOnStart_Start.Postfixed += OnPostfix;
         Plugin.Instance.ConsentToCrashlytics.SettingChanged += OnConsentSettingChanged;
     }
@@ -45,8 +42,6 @@ public static class CrashlyticsApi
         if (Plugin.Instance?.ConsentToCrashlytics != null)
             Plugin.Instance.ConsentToCrashlytics.SettingChanged -= OnConsentSettingChanged;
 
-        _initialized = false;
-        _canInitialize = false;
         if (_consentDrawer != null)
         {
             UIApi.RemoveZeepGUIDrawer(_consentDrawer);
@@ -54,8 +49,7 @@ public static class CrashlyticsApi
             _consentDrawer = null;
         }
 
-        if (Bugsnag.IsStarted())
-            Bugsnag.PauseSession();
+        _policy?.Shutdown();
     }
 
     /// <summary>
@@ -65,7 +59,7 @@ public static class CrashlyticsApi
     /// <param name="metadata"></param>
     public static void LeaveBreadcrumb(string message, Dictionary<string,object> metadata = null)
     {
-        if (CanSend())
+        if (_policy?.CanSend == true)
             Bugsnag.LeaveBreadcrumb(message, metadata, BreadcrumbType.Manual);
     }
 
@@ -75,145 +69,37 @@ public static class CrashlyticsApi
     /// <param name="exception"></param>
     public static void Notify(Exception exception)
     {
-        if (CanSend())
+        if (_policy?.CanSend == true)
             Bugsnag.Notify(exception);
     }
 
     private static void OnPostfix(OpenUIOnStart instance)
     {
-        _canInitialize = true;
+        CrashlyticsConsentPolicy policy = _policy;
+        if (policy == null || !policy.OnUiReady())
+            return;
 
-        if (PlayerPrefs.GetInt(ExplicitConsentKey, 0) != 1 && Plugin.Instance.ConsentToCrashlytics.Value)
-            Plugin.Instance.ConsentToCrashlytics.Value = false;
-
-        if (PlayerPrefs.GetInt(NoticeSeenKey, 0) == 0)
-        {
-            ShowCrashlyticsConsent(instance).Forget(exception =>
-                _logger.LogError($"Failed to show crash reporting consent dialog: {exception}"));
-        }
-
-        if (HasConsent())
-        {
-            _logger.LogInfo("Initializing bugsnag");
-            InitializeBugsnag();
-        }
+        ShowCrashlyticsConsent(instance, policy).Forget(exception =>
+            _logger.LogError($"Failed to show crash reporting consent dialog: {exception}"));
     }
 
     private static void OnConsentSettingChanged(object sender, EventArgs args)
     {
-        if (Plugin.Instance.ConsentToCrashlytics.Value)
-        {
-            PlayerPrefs.SetInt(ExplicitConsentKey, 1);
-            PlayerPrefs.Save();
-
-            if (_canInitialize)
-                InitializeBugsnag();
-        }
-        else if (Bugsnag.IsStarted())
-        {
-            Bugsnag.PauseSession();
-        }
-    }
-
-    private static void ApplyConsentDecision(bool accepted)
-    {
-        PlayerPrefs.SetInt(NoticeSeenKey, 1);
-        PlayerPrefs.SetInt(ExplicitConsentKey, accepted ? 1 : 0);
-        PlayerPrefs.Save();
-
-        bool settingChanged = Plugin.Instance.ConsentToCrashlytics.Value != accepted;
-        Plugin.Instance.ConsentToCrashlytics.Value = accepted;
-
-        if (accepted && !settingChanged && _canInitialize)
-            InitializeBugsnag();
-        else if (!accepted && Bugsnag.IsStarted())
-            Bugsnag.PauseSession();
-    }
-
-    private static bool HasConsent()
-    {
-        return Plugin.Instance?.ConsentToCrashlytics?.Value == true &&
-               PlayerPrefs.GetInt(ExplicitConsentKey, 0) == 1;
-    }
-
-    private static bool CanSend()
-    {
-        return HasConsent() && Bugsnag.IsStarted();
-    }
-
-    private static void InitializeBugsnag()
-    {
-        if (!HasConsent())
-            return;
-
-        if (Bugsnag.IsStarted())
-        {
-            Bugsnag.ResumeSession();
-            return;
-        }
-
-        if (!SteamClient.IsValid || !SteamClient.IsLoggedOn)
-        {
-            _logger.LogWarning("Steam isn't valid");
-            return;
-        }
-
-        try
-        {
-            VersionScriptableObject v = SteamManager.Instance.version;
-            MainThreadDispatchBehaviour.InitializeLoop();
-            Bugsnag.Start(Secrets.Bugsnag, configuration =>
-            {
-                configuration.AppVersion = $"{v.version}.{v.patch}.{v.build}";
-                configuration.AddOnSendError(AddOnSend);
-
-                Dictionary<string, object> modVersions = Chainloader.PluginInfos.ToDictionary(
-                    x => x.Value.Metadata.GUID,
-                    object (y) => $"{y.Value.Metadata.Name} {y.Value.Metadata.Version}");
-                configuration.AddMetadata("Mods", modVersions);
-            });
-
-            Bugsnag.SetUser(SteamClient.SteamId.Value.ToString(), null, SteamClient.Name);
-            _logger.LogInfo("Bugsnag initialized");
-        }
-        catch (Exception e)
-        {
-            _logger.LogError("Failed to initialize bugsnag");
-            _logger.LogFatal(e);
-        }
-
+        _policy?.OnSettingChanged();
     }
 
     private static bool AddOnSend(IEvent evt)
     {
-        if (!HasConsent())
+        if (_policy?.MaySend != true)
             return false;
 
         HashSet<Assembly> assemblies = [];
 
         try
         {
-            foreach (IError error in evt.Errors)
-            {
-                foreach (IStackframe frame in error.Stacktrace)
-                {
-                    string method = frame.Method;
-                    if (string.IsNullOrEmpty(method))
-                        continue;
-
-                    int parameterListIndex = method.LastIndexOf('(');
-                    string sub = parameterListIndex > 0 ? method[..parameterListIndex] : method;
-                    int index;
-                    while ((index = sub.LastIndexOf('.')) != -1)
-                    {
-                        sub = sub[..index];
-                        Type foundType = Type.GetType(sub);
-                        if (foundType == null) continue;
-                        assemblies.Add(foundType.Assembly);
-                        break;
-                    }
-                }
-            }
+            StackFrameAssemblies.Collect(
+                evt.Errors.SelectMany(error => error.Stacktrace).Select(frame => frame.Method),
+                assemblies);
         }
         finally
         {
@@ -229,11 +115,11 @@ public static class CrashlyticsApi
         return true;
     }
 
-    private static async UniTask ShowCrashlyticsConsent(OpenUIOnStart instance)
+    private static async UniTask ShowCrashlyticsConsent(OpenUIOnStart instance, CrashlyticsConsentPolicy policy)
     {
         await instance.modPanel.GetAsyncDisableTrigger().OnDisableAsync();
 
-        if (!_initialized || PlayerPrefs.GetInt(NoticeSeenKey, 0) != 0)
+        if (policy != _policy || !policy.IsPromptPending)
             return;
 
         if (_consentDrawer != null)
@@ -242,7 +128,7 @@ public static class CrashlyticsApi
             _consentDrawer.Dispose();
         }
 
-        _consentDrawer = new CrashlyticsConsentDrawer(ApplyConsentDecision);
+        _consentDrawer = new CrashlyticsConsentDrawer(policy.OnConsentAnswered);
         UIApi.AddZeepGUIDrawer(_consentDrawer);
     }
 }
