@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using BepInEx.Logging;
 using ZeepSDK.Utilities;
 
@@ -39,6 +40,7 @@ internal sealed class PlaylistStore<T> where T : class
     private readonly string directoryPath;
     private readonly IPlaylistCodec<T> codec;
     private readonly object gate = new();
+    private readonly ConditionalWeakTable<T, object> provenance = new();
     private Dictionary<string, Entry> entriesByName;
     private IReadOnlyList<T> snapshot = Array.Empty<T>();
 
@@ -79,10 +81,9 @@ internal sealed class PlaylistStore<T> where T : class
     /// <summary>Discards the index and reads the directory again.</summary>
     public void Reload()
     {
-        Dictionary<string, Entry> loaded = Load();
         lock (gate)
         {
-            entriesByName = loaded;
+            entriesByName = Load();
             RefreshSnapshot();
         }
     }
@@ -92,7 +93,7 @@ internal sealed class PlaylistStore<T> where T : class
     /// When the playlist was indexed under another name, or loaded from another file, that file is removed.
     /// </summary>
     /// <exception cref="ArgumentException">The name is not a valid playlist name.</exception>
-    /// <exception cref="InvalidOperationException">Another playlist already holds the name.</exception>
+    /// <exception cref="InvalidOperationException">Another playlist owns the name or destination file.</exception>
     public void Save(T playlist)
     {
         if (playlist == null)
@@ -104,17 +105,23 @@ internal sealed class PlaylistStore<T> where T : class
         lock (gate)
         {
             EnsureLoaded();
-            if (entriesByName.TryGetValue(name, out Entry holder) && !ReferenceEquals(holder.Playlist, playlist))
+            Entry previous = FindSource(playlist);
+            if (entriesByName.TryGetValue(name, out Entry holder) && holder != previous)
                 throw new InvalidOperationException($"A playlist named '{name}' already exists.");
+            if (entriesByName.Values.Any(entry => entry != previous &&
+                    string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"The destination file for '{name}' belongs to another playlist.");
 
             string contents = codec.Serialize(playlist);
-            Entry previous = FindEntry(playlist);
 
             Write(path, contents, previous?.Path);
 
             if (previous != null)
                 entriesByName.Remove(previous.Name);
-            entriesByName[name] = new Entry(name, path, playlist);
+            // Only the saved instance may edit this entry until the next reload.
+            Entry saved = new(name, path, playlist, new object());
+            Track(saved);
+            entriesByName[name] = saved;
             RefreshSnapshot();
         }
     }
@@ -195,6 +202,20 @@ internal sealed class PlaylistStore<T> where T : class
         }
     }
 
+    private void Track(Entry entry)
+    {
+        provenance.Remove(entry.Playlist);
+        provenance.Add(entry.Playlist, entry.Identity);
+    }
+
+    private Entry FindSource(T playlist)
+    {
+        if (!provenance.TryGetValue(playlist, out object identity))
+            return null;
+
+        return entriesByName.Values.FirstOrDefault(entry => entry.Identity == identity);
+    }
+
     private Entry FindEntry(T playlist)
     {
         foreach (Entry entry in entriesByName.Values)
@@ -262,7 +283,16 @@ internal sealed class PlaylistStore<T> where T : class
                 continue;
             }
 
-            loaded.Add(name, new Entry(name, Path.GetFullPath(path), playlist));
+            string fullPath = Path.GetFullPath(path);
+            // A reload replaces the payload, but an editor can still save to the same indexed source.
+            object identity = new();
+            if (entriesByName != null && entriesByName.TryGetValue(name, out Entry previous) &&
+                string.Equals(previous.Path, fullPath, StringComparison.Ordinal))
+                identity = previous.Identity;
+
+            Entry entry = new(name, fullPath, playlist, identity);
+            loaded.Add(name, entry);
+            Track(entry);
         }
 
         return loaded;
@@ -278,15 +308,17 @@ internal sealed class PlaylistStore<T> where T : class
 
     private sealed class Entry
     {
-        public Entry(string name, string path, T playlist)
+        public Entry(string name, string path, T playlist, object identity)
         {
             Name = name;
             Path = path;
             Playlist = playlist;
+            Identity = identity;
         }
 
         public string Name { get; }
         public string Path { get; }
         public T Playlist { get; }
+        public object Identity { get; }
     }
 }

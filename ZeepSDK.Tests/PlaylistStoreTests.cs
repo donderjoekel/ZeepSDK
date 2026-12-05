@@ -121,6 +121,25 @@ public class PlaylistStoreTests : IDisposable
         Assert.Equal(new[] { "original" }, CreateStore().Find("Taken").levels);
     }
 
+    [Theory]
+    [InlineData("destination")]
+    [InlineData("DESTINATION")]
+    public void SaveRejectsAFileOwnedByAPlaylistWithADifferentName(string destination)
+    {
+        WriteFile("destination", new TestPlaylist { name = "Owner", levels = { "original" } });
+        WriteFile("legacy", new TestPlaylist { name = "Source" });
+        PlaylistStore<TestPlaylist> store = CreateStore();
+        TestPlaylist source = store.Find("Source");
+
+        source.name = destination;
+        Assert.Throws<InvalidOperationException>(() => store.Save(source));
+
+        Assert.Same(source, store.Find("Source"));
+        Assert.Null(store.Find(destination));
+        Assert.Equal(new[] { "destination.zeeplist", "legacy.zeeplist" }, FileNames());
+        Assert.Equal(new[] { "original" }, CreateStore().Find("Owner").levels);
+    }
+
     [Fact]
     public void RenameRejectsANameHeldByAnotherPlaylist()
     {
@@ -240,6 +259,59 @@ public class PlaylistStoreTests : IDisposable
         store.Reload();
 
         Assert.NotNull(store.Find("external"));
+    }
+
+    [Fact]
+    public void RenameAfterReloadRemovesTheOriginalIndexedFile()
+    {
+        WriteFile("legacy", new TestPlaylist { name = "Old" });
+        PlaylistStore<TestPlaylist> store = CreateStore();
+        TestPlaylist edited = store.Find("Old");
+        edited.name = "New";
+
+        store.Reload();
+        Assert.NotSame(edited, store.Find("Old"));
+        store.Save(edited);
+
+        Assert.Null(store.Find("Old"));
+        Assert.Same(edited, Assert.Single(store.Playlists));
+        Assert.Equal(new[] { "New.zeeplist" }, FileNames());
+    }
+
+    [Fact]
+    public void RenameAfterReloadDoesNotRemoveAReplacementAtTheOldPath()
+    {
+        WriteFile("legacy", new TestPlaylist { name = "Old" });
+        PlaylistStore<TestPlaylist> store = CreateStore();
+        TestPlaylist edited = store.Find("Old");
+        edited.name = "New";
+
+        WriteFile("legacy", new TestPlaylist { name = "Replacement" });
+        store.Reload();
+        store.Save(edited);
+
+        Assert.NotNull(store.Find("Replacement"));
+        Assert.Same(edited, store.Find("New"));
+        Assert.Equal(new[] { "New.zeeplist", "legacy.zeeplist" }, FileNames());
+    }
+
+    [Fact]
+    public void RenameAfterDeletionAndRecreationDoesNotRemoveTheRecreatedEntry()
+    {
+        PlaylistStore<TestPlaylist> store = CreateStore();
+        TestPlaylist edited = new() { name = "Old" };
+        store.Save(edited);
+        store.Reload();
+        Assert.True(store.Delete(store.Find("Old")));
+
+        TestPlaylist replacement = new() { name = "Old" };
+        store.Save(replacement);
+        edited.name = "New";
+        store.Save(edited);
+
+        Assert.Same(replacement, store.Find("Old"));
+        Assert.Same(edited, store.Find("New"));
+        Assert.Equal(new[] { "New.zeeplist", "Old.zeeplist" }, FileNames());
     }
 
     [Theory]
