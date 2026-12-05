@@ -103,6 +103,30 @@ public class ChatCommandRegistryTests
     }
 
     [Fact]
+    public void RejectsAliasesContainingControlCharactersWithoutThrowing()
+    {
+        TestCommand primary = NewCommand();
+
+        try
+        {
+            ChatCommandRegistry.RegisterLocalChatCommand(primary);
+
+            foreach (string alias in new[] { "short\0cut", "short\u007fcut" })
+            {
+                Assert.False(ChatCommandRegistry.TryRegisterAlias(primary, alias, out string error));
+                Assert.Contains("control characters", error);
+            }
+
+            Assert.Empty(ChatCommandRegistry.GetAliasesFor(primary));
+        }
+        finally
+        {
+            ChatCommandRegistry.UnregisterAliasesFor(primary);
+            ChatCommandRegistry.UnregisterLocalChatCommand(primary);
+        }
+    }
+
+    [Fact]
     public void RejectsNullWrapperCallbacks()
     {
         Assert.Throws<ArgumentNullException>(() =>

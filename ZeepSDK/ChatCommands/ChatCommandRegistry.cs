@@ -133,9 +133,9 @@ public static class ChatCommandRegistry
             return false;
         }
 
-        if (!IsValidKeyword(alias))
+        if (!ChatCommandTable<ILocalChatCommand>.IsValidCommandText(alias) || alias.Any(char.IsWhiteSpace))
         {
-            error = "Alias must be 1-64 non-whitespace characters.";
+            error = "Alias must be 1-64 characters and cannot contain whitespace or control characters.";
             return false;
         }
 
@@ -187,7 +187,4 @@ public static class ChatCommandRegistry
 
     internal static bool TryResolveRemote(string message, out IRemoteChatCommand command, out string arguments)
         => remoteTable.TryResolve(message, out command, out arguments);
-
-    private static bool IsValidKeyword(string keyword)
-        => !string.IsNullOrWhiteSpace(keyword) && keyword.Length <= 64 && !keyword.Any(char.IsWhiteSpace);
 }

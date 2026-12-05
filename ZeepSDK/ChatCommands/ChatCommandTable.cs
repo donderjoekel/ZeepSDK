@@ -178,7 +178,7 @@ internal sealed class ChatCommandTable<TCommand> where TCommand : class, IChatCo
     private static bool IsValidPrefix(string prefix)
         => prefix != null && prefix.Length <= MaximumPrefixLength && !prefix.Any(char.IsWhiteSpace);
 
-    private static bool IsValidCommandText(string command)
+    internal static bool IsValidCommandText(string command)
     {
         if (command == null || command.Length > MaximumCommandLength)
             return false;
