@@ -13,12 +13,7 @@ internal static class PlaylistPath
         "Zeepkist",
         "Playlists");
 
-    public static string Resolve(string name)
-    {
-        return Resolve(DirectoryPath, name);
-    }
-
-    internal static string Resolve(string directoryPath, string name)
+    public static string Resolve(string directoryPath, string name)
     {
         ValidateName(name);
 

@@ -47,6 +47,7 @@
         <Compile Include="..\ZeepSDK\Numerics\Vector2.cs" Link="Source\Vector2.cs" />
         <Compile Include="..\ZeepSDK\Numerics\Vector3.cs" Link="Source\Vector3.cs" />
         <Compile Include="..\ZeepSDK\Playlist\PlaylistPath.cs" Link="Source\PlaylistPath.cs" />
+        <Compile Include="..\ZeepSDK\Playlist\PlaylistStore.cs" Link="Source\PlaylistStore.cs" />
         <Compile Include="..\ZeepSDK\Scripting\ZUA\LuaExecutionBudget.cs" Link="Source\LuaExecutionBudget.cs" />
         <Compile Include="..\ZeepSDK\Scripting\ZUA\ILuaEvent.cs" Link="Source\ILuaEvent.cs" />
         <Compile Include="..\ZeepSDK\Scripting\ZUA\ILuaFunction.cs" Link="Source\ILuaFunction.cs" />

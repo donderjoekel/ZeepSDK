@@ -1,10 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Collections.ObjectModel;
+using System.Linq;
 using BepInEx.Logging;
-using Newtonsoft.Json;
 using ZeepkistNetworking;
 using ZeepSDK.Utilities;
 
@@ -15,7 +13,7 @@ internal class PlaylistEditor : IPlaylistEditor
     private static readonly ManualLogSource logger = LoggerFactory.GetLogger(typeof(PlaylistEditor));
 
     private readonly PlaylistSaveJSON playlist;
-    private string savedName;
+    private readonly PlaylistStore<PlaylistSaveJSON> store;
 
     public string Name
     {
@@ -38,12 +36,12 @@ internal class PlaylistEditor : IPlaylistEditor
     public IReadOnlyList<OnlineZeeplevel> Levels
         => new ReadOnlyCollection<OnlineZeeplevel>(playlist.levels);
 
-    public PlaylistEditor(PlaylistSaveJSON playlist)
+    public PlaylistEditor(PlaylistSaveJSON playlist, PlaylistStore<PlaylistSaveJSON> store)
     {
         this.playlist = playlist ?? throw new ArgumentNullException(nameof(playlist));
+        this.store = store ?? throw new ArgumentNullException(nameof(store));
         this.playlist.levels ??= new List<OnlineZeeplevel>();
         this.playlist.amountOfLevels = this.playlist.levels.Count;
-        savedName = PlaylistApi.GetStoredName(playlist);
     }
 
     public void AddLevel(string uid, string author, string name, ulong workshopId, bool allowDuplicate = false)
@@ -83,49 +81,11 @@ internal class PlaylistEditor : IPlaylistEditor
 
     public void Save()
     {
-        string newName = playlist.name;
-        string newPath;
-        try
-        {
-            newPath = PlaylistPath.Resolve(newName);
-            if (!PlaylistApi.CanSaveAs(playlist, newName))
-                throw new InvalidOperationException($"A playlist named '{newName}' already exists.");
-        }
-        catch (Exception e)
-        {
-            logger.LogError("Failed to validate playlist name: " + e);
-            return;
-        }
-
         playlist.amountOfLevels = playlist.levels.Count;
-        string json;
 
         try
         {
-            json = JsonConvert.SerializeObject(playlist);
-        }
-        catch (Exception e)
-        {
-            logger.LogError("Failed to serialize playlist: " + e);
-            return;
-        }
-
-        try
-        {
-            Directory.CreateDirectory(PlaylistPath.DirectoryPath);
-            AtomicFile.WriteAllText(newPath, json);
-
-            string previousName = savedName;
-            if (!string.IsNullOrEmpty(previousName) &&
-                !string.Equals(previousName, newName, StringComparison.OrdinalIgnoreCase))
-            {
-                string previousPath = PlaylistPath.Resolve(previousName);
-                if (File.Exists(previousPath))
-                    File.Delete(previousPath);
-            }
-
-            PlaylistApi.UpdateCacheAfterSave(playlist, previousName);
-            savedName = newName;
+            store.Save(playlist);
         }
         catch (Exception e)
         {

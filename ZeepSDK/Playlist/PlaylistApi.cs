@@ -1,12 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using BepInEx.Logging;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
-using ZeepSDK.Utilities;
+using ZeepkistNetworking;
 
 namespace ZeepSDK.Playlist;
 
@@ -16,74 +12,21 @@ namespace ZeepSDK.Playlist;
 [PublicAPI]
 public class PlaylistApi
 {
-    private const int MaximumPlaylistFiles = 1000;
-    private const long MaximumPlaylistBytes = 2 * 1024 * 1024;
-    private static readonly ManualLogSource logger = LoggerFactory.GetLogger(typeof(PlaylistApi));
-    private static readonly object cacheLock = new();
-    private static Dictionary<string, PlaylistSaveJSON> playlistsByName;
-    private static IReadOnlyList<PlaylistSaveJSON> playlistSnapshot = Array.Empty<PlaylistSaveJSON>();
+    private static readonly PlaylistStore<PlaylistSaveJSON> store =
+        new(PlaylistPath.DirectoryPath, new PlaylistSaveJsonCodec());
 
     /// <summary>
     /// Gets a list of all playlists that have been saved to disk
     /// </summary>
     public static IReadOnlyList<PlaylistSaveJSON> GetPlaylists()
     {
-        EnsureCache();
-        lock (cacheLock)
-            return playlistSnapshot;
+        return store.Playlists;
     }
 
     /// <summary>Reloads playlists from disk and rebuilds the name index.</summary>
     public static void RefreshPlaylists()
     {
-        string playlistsPath = PlaylistPath.DirectoryPath;
-        Dictionary<string, PlaylistSaveJSON> refreshed = new(StringComparer.OrdinalIgnoreCase);
-
-        if (!Directory.Exists(playlistsPath))
-        {
-            ReplaceCache(refreshed);
-            return;
-        }
-
-        foreach (string path in Directory.EnumerateFiles(playlistsPath, "*.zeeplist").Take(MaximumPlaylistFiles))
-        {
-            string contents;
-            try
-            {
-                if (new FileInfo(path).Length > MaximumPlaylistBytes)
-                {
-                    logger.LogWarning($"Skipping oversized playlist at {path}");
-                    continue;
-                }
-
-                contents = File.ReadAllText(path);
-            }
-            catch (Exception e)
-            {
-                logger.LogError($"Failed to read playlist at {path}: {e}");
-                continue;
-            }
-
-            try
-            {
-                PlaylistSaveJSON playlistSaveJson = JsonConvert.DeserializeObject<PlaylistSaveJSON>(
-                    contents,
-                    new JsonSerializerSettings { MaxDepth = 64 });
-                if (playlistSaveJson == null || string.IsNullOrWhiteSpace(playlistSaveJson.name))
-                    continue;
-
-                playlistSaveJson.levels ??= new List<ZeepkistNetworking.OnlineZeeplevel>();
-                playlistSaveJson.amountOfLevels = playlistSaveJson.levels.Count;
-                if (!refreshed.TryAdd(playlistSaveJson.name, playlistSaveJson))
-                    logger.LogWarning($"Skipping duplicate playlist name '{playlistSaveJson.name}' at {path}");
-            }
-            catch (Exception e)
-            {
-                logger.LogError($"Failed to deserialize playlist at {path}: {e}");
-            }
-        }
-
-        ReplaceCache(refreshed);
+        store.Reload();
     }
 
     /// <summary>
@@ -92,10 +35,7 @@ public class PlaylistApi
     /// <param name="name">The name of the playlist</param>
     public static bool Exists(string name)
     {
-        PlaylistPath.Resolve(name);
-        EnsureCache();
-        lock (cacheLock)
-            return playlistsByName.ContainsKey(name);
+        return store.Find(name) != null;
     }
 
     /// <summary>
@@ -105,10 +45,7 @@ public class PlaylistApi
     /// <returns>A PlaylistSaveJSON or null if the playlist does not exist</returns>
     public static PlaylistSaveJSON GetPlaylist(string name)
     {
-        PlaylistPath.Resolve(name);
-        EnsureCache();
-        lock (cacheLock)
-            return playlistsByName.TryGetValue(name, out PlaylistSaveJSON playlist) ? playlist : null;
+        return store.Find(name);
     }
 
     /// <summary>
@@ -118,7 +55,6 @@ public class PlaylistApi
     /// <returns>A new playlist or an existing playlist if one is found on disk</returns>
     public static PlaylistSaveJSON CreatePlaylist(string name)
     {
-        PlaylistPath.Resolve(name);
         PlaylistSaveJSON existingPlaylist = GetPlaylist(name);
 
         if (existingPlaylist != null)
@@ -143,66 +79,26 @@ public class PlaylistApi
     {
         if (playlist == null)
             throw new ArgumentNullException(nameof(playlist));
-        return new PlaylistEditor(playlist);
+        return new PlaylistEditor(playlist, store);
     }
 
-    internal static bool CanSaveAs(PlaylistSaveJSON playlist, string name)
+    private sealed class PlaylistSaveJsonCodec : IPlaylistCodec<PlaylistSaveJSON>
     {
-        EnsureCache();
-        lock (cacheLock)
-            return !playlistsByName.TryGetValue(name, out PlaylistSaveJSON existing) || ReferenceEquals(existing, playlist);
-    }
+        private static readonly JsonSerializerSettings readSettings = new() { MaxDepth = 64 };
 
-    internal static string GetStoredName(PlaylistSaveJSON playlist)
-    {
-        EnsureCache();
-        lock (cacheLock)
+        public string GetName(PlaylistSaveJSON playlist) => playlist.name;
+
+        public string Serialize(PlaylistSaveJSON playlist) => JsonConvert.SerializeObject(playlist);
+
+        public PlaylistSaveJSON Deserialize(string contents)
         {
-            foreach (KeyValuePair<string, PlaylistSaveJSON> entry in playlistsByName)
-            {
-                if (ReferenceEquals(entry.Value, playlist))
-                    return entry.Key;
-            }
+            PlaylistSaveJSON playlist = JsonConvert.DeserializeObject<PlaylistSaveJSON>(contents, readSettings);
+            if (playlist == null)
+                return null;
+
+            playlist.levels ??= new List<OnlineZeeplevel>();
+            playlist.amountOfLevels = playlist.levels.Count;
+            return playlist;
         }
-
-        return playlist.name;
-    }
-
-    internal static void UpdateCacheAfterSave(PlaylistSaveJSON playlist, string previousName)
-    {
-        lock (cacheLock)
-        {
-            playlistsByName ??= new Dictionary<string, PlaylistSaveJSON>(StringComparer.OrdinalIgnoreCase);
-            if (!string.IsNullOrEmpty(previousName))
-                playlistsByName.Remove(previousName);
-            playlistsByName[playlist.name] = playlist;
-            RefreshSnapshot();
-        }
-    }
-
-    private static void EnsureCache()
-    {
-        lock (cacheLock)
-        {
-            if (playlistsByName != null)
-                return;
-        }
-
-        RefreshPlaylists();
-    }
-
-    private static void ReplaceCache(Dictionary<string, PlaylistSaveJSON> refreshed)
-    {
-        lock (cacheLock)
-        {
-            playlistsByName = refreshed;
-            RefreshSnapshot();
-        }
-    }
-
-    private static void RefreshSnapshot()
-    {
-        playlistSnapshot = new ReadOnlyCollection<PlaylistSaveJSON>(
-            playlistsByName.Values.OrderBy(playlist => playlist.name, StringComparer.OrdinalIgnoreCase).ToArray());
     }
 }
