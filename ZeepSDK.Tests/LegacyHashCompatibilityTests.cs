@@ -60,26 +60,44 @@ public class LegacyHashCompatibilityTests
 
         if (format == "csv")
         {
-            CsvZeepLevel level = CsvZeepLevelParser.Parse(File.ReadAllLines(path));
-            Assert.NotNull(level);
-            Assert.Equal(expectedZeepHash, level.CalculateHash());
-            Assert.Equal(expectedXxh128, level.CalculateXxHash());
+            string[] lines = File.ReadAllLines(path);
+            AssertFingerprint(new LevelFingerprintInput(false, false, null, () => null, () => lines));
+            AssertFingerprint(new LevelFingerprintInput(true, false, null, () => content, () => null));
+            AssertFingerprint(new LevelFingerprintInput(true, false, null, () => content.Replace("\n", "\r\n"), () => null));
             return;
         }
-        LevelHashV2 hash = LevelHashV2Calculator.Calculate(content, expectedZeepHash);
-        Assert.Equal(expectedZeepHash, hash.ZeepHash);
-        Assert.Equal(expectedXxh128, hash.Hash);
+
+        AssertFingerprint(new LevelFingerprintInput(true, false, null, () => content, () => null));
+
+        void AssertFingerprint(LevelFingerprintInput input)
+        {
+            LevelFingerprints fingerprints = LevelFingerprintTests.Fingerprint.Compute(input);
+            Assert.Equal(expectedZeepHash, fingerprints.LegacyHash);
+            Assert.Equal(expectedZeepHash, fingerprints.HashV2.ZeepHash);
+            Assert.Equal(expectedXxh128, fingerprints.HashV2.Hash);
+        }
+    }
+
+    private static LevelHashV2 HashJson(string content)
+    {
+        return LevelFingerprintTests.Fingerprint
+            .Compute(new LevelFingerprintInput(true, false, null, () => content, () => null))
+            .HashV2;
+    }
+
+    private static LevelFingerprints HashCsv(string content)
+    {
+        return LevelFingerprintTests.Fingerprint
+            .Compute(new LevelFingerprintInput(true, false, null, () => content, () => null));
     }
 
     [Fact]
     public void JsonPresentBlocksDoNotAffectXxHash()
     {
         string content = @"{""level"":{""UID"":""uid-json"",""zeepHash"":""legacy-json-hash""},""author"":{""name"":""Author"",""StmID"":""76561198000000000""},""medals"":{""author"":10,""gold"":11,""silver"":12,""bronze"":13},""enviro"":{""skybox"":2,""groundMat"":-1},""blox"":[{""z"":1,""i"":1609,""d"":{""n"":{""ch5"":1}}}]}";
-        string withPresentBlock = @"{""level"":{""UID"":""uid-json"",""zeepHash"":""legacy-json-hash""},""author"":{""name"":""Author"",""StmID"":""76561198000000000""},""medals"":{""author"":10,""gold"":11,""silver"":12,""bronze"":13},""enviro"":{""skybox"":2,""groundMat"":-1},""blox"":[{""z"":1,""i"":1609,""d"":{""n"":{""ch5"":1}}},{""i"":2264,""u"":""present"",""z"":999}]}]}";
+        string withPresentBlock = @"{""level"":{""UID"":""uid-json"",""zeepHash"":""legacy-json-hash""},""author"":{""name"":""Author"",""StmID"":""76561198000000000""},""medals"":{""author"":10,""gold"":11,""silver"":12,""bronze"":13},""enviro"":{""skybox"":2,""groundMat"":-1},""blox"":[{""z"":1,""i"":1609,""d"":{""n"":{""ch5"":1}}},{""i"":2264,""u"":""present"",""z"":999}]}";
 
-        Assert.Equal(
-            LevelHashV2Calculator.Calculate(content, "legacy-json-hash").Hash,
-            LevelHashV2Calculator.Calculate(withPresentBlock, "legacy-json-hash").Hash);
+        Assert.Equal(HashJson(content).Hash, HashJson(withPresentBlock).Hash);
     }
 
     [Fact]
@@ -96,11 +114,12 @@ public class LegacyHashCompatibilityTests
         string nanContent = zeroContent.Replace(zeroBlock, nanBlock);
 
         CsvZeepLevel nanLevel = CsvZeepLevelParser.Parse(nanContent.Split('\n'));
-        CsvZeepLevel zeroLevel = CsvZeepLevelParser.Parse(zeroContent.Split('\n'));
+        LevelFingerprints nan = HashCsv(nanContent);
+        LevelFingerprints zero = HashCsv(zeroContent);
 
         Assert.Equal(0, nanLevel.Blocks.Last().Id);
-        Assert.Equal(zeroLevel.CalculateHash(), nanLevel.CalculateHash());
-        Assert.Equal(zeroLevel.CalculateXxHash(), nanLevel.CalculateXxHash());
+        Assert.Equal(zero.LegacyHash, nan.LegacyHash);
+        Assert.Equal(zero.HashV2.Hash, nan.HashV2.Hash);
     }
 
     [Fact]
@@ -116,12 +135,13 @@ public class LegacyHashCompatibilityTests
             block);
         string longContent = trimmedContent.Replace(block, longBlock);
 
-        CsvZeepLevel trimmedLevel = CsvZeepLevelParser.Parse(trimmedContent.Split('\n'));
         CsvZeepLevel longLevel = CsvZeepLevelParser.Parse(longContent.Split('\n'));
+        LevelFingerprints trimmed = HashCsv(trimmedContent);
+        LevelFingerprints extra = HashCsv(longContent);
 
         Assert.Equal(17, longLevel.Blocks.Last().Options.Count);
-        Assert.NotEqual(trimmedLevel.CalculateHash(), longLevel.CalculateHash());
-        Assert.NotEqual(trimmedLevel.CalculateXxHash(), longLevel.CalculateXxHash());
+        Assert.NotEqual(trimmed.LegacyHash, extra.LegacyHash);
+        Assert.NotEqual(trimmed.HashV2.Hash, extra.HashV2.Hash);
     }
 
     [Fact]
@@ -186,8 +206,6 @@ public class LegacyHashCompatibilityTests
         string nonFiniteContent = @"{""level"":{""UID"":""uid-json"",""zeepHash"":""legacy-json-hash""},""author"":{""name"":""Author"",""StmID"":""1""},""medals"":{""author"":NaN,""gold"":Infinity,""silver"":-Infinity,""bronze"":10},""enviro"":{""skybox"":1,""groundMat"":-1},""blox"":[]}";
         string zeroContent = @"{""level"":{""UID"":""uid-json"",""zeepHash"":""legacy-json-hash""},""author"":{""name"":""Author"",""StmID"":""1""},""medals"":{""author"":0,""gold"":0,""silver"":0,""bronze"":10},""enviro"":{""skybox"":1,""groundMat"":-1},""blox"":[]}";
 
-        Assert.Equal(
-            LevelHashV2Calculator.Calculate(zeroContent, "legacy-json-hash").Hash,
-            LevelHashV2Calculator.Calculate(nonFiniteContent, "legacy-json-hash").Hash);
+        Assert.Equal(HashJson(zeroContent).Hash, HashJson(nonFiniteContent).Hash);
     }
 }
