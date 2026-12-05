@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
-using BepInEx.Logging;
 using JetBrains.Annotations;
 using ZeepSDK.Settings.Drawers;
-using ZeepSDK.Utilities;
 
 namespace ZeepSDK.Settings;
 
@@ -14,20 +12,11 @@ namespace ZeepSDK.Settings;
 [PublicAPI]
 public sealed class ModSettingsTabsBuilder
 {
-    private static readonly ManualLogSource Logger = LoggerFactory.GetLogger(typeof(ModSettingsTabsBuilder));
-
     private readonly List<ModSettingsTabDefinition> _tabs = [];
-    private readonly HashSet<string> _assignedSections = new(StringComparer.Ordinal);
-    private readonly IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> _entriesBySection;
-    private readonly string _pluginGuid;
     private ModSettingsTabBuilder _currentTab;
 
-    internal ModSettingsTabsBuilder(
-        IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> entriesBySection,
-        string pluginGuid = null)
+    internal ModSettingsTabsBuilder()
     {
-        _entriesBySection = entriesBySection ?? throw new ArgumentNullException(nameof(entriesBySection));
-        _pluginGuid = pluginGuid;
     }
 
     /// <summary>
@@ -55,33 +44,6 @@ public sealed class ModSettingsTabsBuilder
             _tabs.Add(_currentTab.ToDefinition());
 
         _currentTab = null;
-    }
-
-    internal bool TryAddSection(string sectionName)
-    {
-        if (!_entriesBySection.ContainsKey(sectionName))
-        {
-            if (_pluginGuid != null)
-            {
-                Logger.LogWarning(
-                    $"Mod settings tab configuration for '{_pluginGuid}' references unknown section '{sectionName}'. Section was skipped.");
-            }
-
-            return false;
-        }
-
-        if (!_assignedSections.Add(sectionName))
-        {
-            if (_pluginGuid != null)
-            {
-                Logger.LogWarning(
-                    $"Mod settings tab configuration for '{_pluginGuid}' assigns section '{sectionName}' to multiple tabs. Section was skipped.");
-            }
-
-            return false;
-        }
-
-        return true;
     }
 
     internal IReadOnlyList<ModSettingsTabDefinition> Build()
@@ -112,15 +74,16 @@ public sealed class ModSettingsTabBuilder
     /// <summary>
     /// Adds all visible config entries from a BepInEx section to this tab.
     /// </summary>
+    /// <remarks>
+    /// Sections are checked when the settings panel is built, so a section bound after this call still works.
+    /// A section that does not exist then, or that an earlier tab already claimed, is skipped with a warning.
+    /// </remarks>
     /// <param name="sectionName">The BepInEx config section name.</param>
     /// <returns>This builder for chaining.</returns>
     public ModSettingsTabBuilder Section(string sectionName)
     {
         if (string.IsNullOrEmpty(sectionName))
             throw new ArgumentException("Section name cannot be null or empty.", nameof(sectionName));
-
-        if (!_parent.TryAddSection(sectionName))
-            return this;
 
         _items.Add(new ModSettingsTabSectionItem(sectionName));
         return this;

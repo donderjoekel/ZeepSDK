@@ -11,6 +11,7 @@ using UnityEngine;
 using ZeepSDK.Controls;
 using ZeepSDK.LevelEditor;
 using ZeepSDK.Settings.Drawers;
+using ZeepSDK.Settings.Layout;
 using ZeepSDK.UI;
 
 namespace ZeepSDK.Settings;
@@ -32,8 +33,7 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
                 return;
             }
 
-            var entriesBySection = ModSettingsDrawerBuildContext.BuildEntriesBySection(plugin);
-            var buildContext = new ModSettingsDrawerBuildContext(plugin, entriesBySection);
+            var buildContext = ModSettingsDrawerBuildContext.Create(plugin);
 
             Drawers = ZeepSettingsDrawerRegistry.TryGetProvider(plugin.Metadata.GUID, out var provider)
                 ? provider(buildContext).ToList()
@@ -69,7 +69,10 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
         _plugins.Clear();
         _plugins.AddRange(
             Chainloader
-                .PluginInfos.Values.Where(x => x.Instance.Config.Any(y => !ZeepSettingsEntryMetadata.IsHidden(y.Value)))
+                .PluginInfos.Values.Where(x => x.Instance != null &&
+                                               x.Instance.Config != null &&
+                                               ModSettingsLayoutRegistry.HasVisibleEntries(
+                                                   ModSettingsDrawerBuildContext.GetEntries(x)))
                 .OrderBy(x => x.Metadata.Name)
         );
 

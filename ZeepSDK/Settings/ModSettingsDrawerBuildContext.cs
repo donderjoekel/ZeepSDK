@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
+using BepInEx.Logging;
+using ZeepSDK.Crashlytics;
 using ZeepSDK.Settings.Drawers;
+using ZeepSDK.Settings.Layout;
 using ZeepSDK.Utilities;
 
 namespace ZeepSDK.Settings;
@@ -12,6 +16,10 @@ namespace ZeepSDK.Settings;
 /// </summary>
 public sealed class ModSettingsDrawerBuildContext
 {
+    private static readonly ManualLogSource Logger = LoggerFactory.GetLogger(typeof(ModSettingsDrawerBuildContext));
+
+    private readonly ModSettingsLayout _layout;
+
     /// <summary>
     /// The plugin whose settings are being drawn.
     /// </summary>
@@ -22,32 +30,32 @@ public sealed class ModSettingsDrawerBuildContext
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> EntriesBySection { get; }
 
-    internal ModSettingsDrawerBuildContext(
-        PluginInfo plugin,
-        IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> entriesBySection)
+    private ModSettingsDrawerBuildContext(PluginInfo plugin, ModSettingsLayout layout)
     {
         Plugin = plugin;
-        EntriesBySection = entriesBySection;
+        _layout = layout;
+        EntriesBySection = layout.EntriesBySection;
     }
 
-    private string PluginGuid => Plugin.Metadata.GUID;
+    /// <summary>
+    /// Resolves the plugin's layout from its current config entries and every registered customisation.
+    /// </summary>
+    internal static ModSettingsDrawerBuildContext Create(PluginInfo plugin)
+    {
+        var layout = ModSettingsLayoutRegistry.Shared.Build(plugin.Metadata.GUID, GetEntries(plugin));
+        Report(layout, plugin.Metadata.GUID);
+        return new ModSettingsDrawerBuildContext(plugin, layout);
+    }
 
-    private IReadOnlyDictionary<ConfigDefinition, string> CustomLabels
-        => ZeepSettingsEntryLabelRegistry.GetLabels(PluginGuid);
-
-    private IReadOnlyDictionary<ConfigDefinition, ModSettingsConfigEntryDrawDelegate> CustomDrawers
-        => ZeepSettingsEntryDrawerRegistry.GetDrawers(PluginGuid);
+    internal static IEnumerable<ConfigEntryBase> GetEntries(PluginInfo plugin)
+        => plugin.Instance.Config.Select(pair => pair.Value);
 
     /// <summary>
     /// Creates the default drawer list for this plugin's config entries.
     /// </summary>
     /// <returns>A sequence of drawers that render the plugin's config entries using the default layout.</returns>
     public IEnumerable<IZeepSettingsDrawer> CreateDefaultDrawers()
-        => ZeepSettingsDefaultDrawersBuilder.Build(
-            EntriesBySection,
-            CustomLabels,
-            CustomDrawers,
-            PluginGuid);
+        => ZeepSettingsLayoutRenderer.Render(_layout);
 
     /// <summary>
     /// Creates the default drawers for a single BepInEx config section.
@@ -56,10 +64,9 @@ public sealed class ModSettingsDrawerBuildContext
     /// <returns>Drawers for the section header, entries, separators, and trailing spacing.</returns>
     public IEnumerable<IZeepSettingsDrawer> CreateSectionDrawers(string section)
     {
-        if (!EntriesBySection.TryGetValue(section, out var entries))
-            return [];
-
-        return ZeepSettingsDefaultDrawersBuilder.BuildSectionDrawers(section, entries, CustomLabels, CustomDrawers);
+        return _layout.TryGetSection(section, out var layoutSection)
+            ? ZeepSettingsLayoutRenderer.RenderSection(layoutSection)
+            : [];
     }
 
     /// <summary>
@@ -71,25 +78,7 @@ public sealed class ModSettingsDrawerBuildContext
     /// </param>
     /// <returns>Flat section drawers for the remaining sections.</returns>
     public IEnumerable<IZeepSettingsDrawer> CreateFlatSectionDrawers(bool excludeTabbedSections)
-    {
-        HashSet<string> assignedSections = null;
-        if (excludeTabbedSections &&
-            ZeepSettingsTabsRegistry.TryGetTabs(PluginGuid, out var tabConfig) &&
-            tabConfig.Count > 0)
-        {
-            assignedSections = ZeepSettingsTabsRegistry.GetAssignedSections(tabConfig);
-        }
-
-        foreach ((string section, IReadOnlyList<ConfigEntryBase> sectionEntries) in EntriesBySection)
-        {
-            if (assignedSections != null && assignedSections.Contains(section))
-                continue;
-
-            foreach (var drawer in ZeepSettingsDefaultDrawersBuilder.BuildSectionDrawers(
-                         section, sectionEntries, CustomLabels, CustomDrawers))
-                yield return drawer;
-        }
-    }
+        => ZeepSettingsLayoutRenderer.RenderSections(excludeTabbedSections ? _layout.FlatSections : _layout.Sections);
 
     /// <summary>
     /// Creates a tabbed settings drawer from a tab configuration callback.
@@ -101,57 +90,20 @@ public sealed class ModSettingsDrawerBuildContext
         if (configure == null)
             throw new ArgumentNullException(nameof(configure));
 
-        var builder = new ModSettingsTabsBuilder(EntriesBySection, PluginGuid);
-        configure(builder);
-        var tabConfig = builder.Build();
-
-        return ZeepSettingsDefaultDrawersBuilder.CreateTabbedDrawer(
-            tabConfig,
-            EntriesBySection,
-            CustomLabels,
-            CustomDrawers);
+        var layout = ModSettingsLayoutRegistry.Shared.Build(Plugin.Metadata.GUID, GetEntries(Plugin), configure);
+        Report(layout, Plugin.Metadata.GUID);
+        return ZeepSettingsLayoutRenderer.RenderTabs(layout.Tabs);
     }
 
-    internal static Dictionary<string, IReadOnlyList<ConfigEntryBase>> BuildEntriesBySection(PluginInfo plugin)
+    private static void Report(ModSettingsLayout layout, string pluginGuid)
     {
-        var customLabels = ZeepSettingsEntryLabelRegistry.GetLabels(plugin.Metadata.GUID);
-        var sections = new Dictionary<string, List<ConfigEntryBase>>();
+        foreach (string warning in layout.Warnings)
+            Logger.LogWarning(warning);
 
-        foreach ((ConfigDefinition definition, ConfigEntryBase entry) in plugin.Instance.Config)
-        {
-            if (!sections.TryGetValue(definition.Section, out var entries))
-                sections.Add(definition.Section, entries = []);
+        if (layout.TabSpecError == null)
+            return;
 
-            entries.Add(entry);
-        }
-
-        foreach (var entries in sections.Values)
-        {
-            entries.Sort((a, b) =>
-            {
-                int cmp = NaturalStringComparer.Instance.Compare(
-                    GetEntrySortKey(a, customLabels),
-                    GetEntrySortKey(b, customLabels));
-                return cmp != 0
-                    ? cmp
-                    : string.Compare(a.Definition.Key, b.Definition.Key, StringComparison.Ordinal);
-            });
-        }
-
-        var result = new Dictionary<string, IReadOnlyList<ConfigEntryBase>>(sections.Count);
-        foreach ((string section, List<ConfigEntryBase> entries) in sections)
-            result[section] = entries;
-
-        return result;
-    }
-
-    private static string GetEntrySortKey(
-        ConfigEntryBase entry,
-        IReadOnlyDictionary<ConfigDefinition, string> customLabels)
-    {
-        if (customLabels != null && customLabels.TryGetValue(entry.Definition, out var label) && label != null)
-            return label;
-
-        return entry.Definition.Key;
+        Logger.LogError($"Failed to configure mod settings tabs for '{pluginGuid}': {layout.TabSpecError}");
+        CrashlyticsApi.Notify(layout.TabSpecError);
     }
 }

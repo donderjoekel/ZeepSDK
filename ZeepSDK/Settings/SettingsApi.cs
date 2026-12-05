@@ -1,14 +1,12 @@
 ﻿using System;
-using System.Threading;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using JetBrains.Annotations;
 using ZeepkistClient;
-using ZeepSDK.Crashlytics;
-using ZeepSDK.External.Cysharp.Threading.Tasks;
 using ZeepSDK.Settings.Drawers;
+using ZeepSDK.Settings.Layout;
 using ZeepSDK.UI;
 using ZeepSDK.Utilities;
 
@@ -33,12 +31,12 @@ public static class SettingsApi
     public static event ModSettingsWindowClosedDelegate ModSettingsWindowClosed;
 
     private static ZeepSettingsDrawer _zeepSettingsDrawer;
-    private static CancellationTokenSource _lifetimeCancellation;
+
+    private static ModSettingsLayoutRegistry Layouts => ModSettingsLayoutRegistry.Shared;
 
     internal static void Initialize()
     {
         Shutdown();
-        _lifetimeCancellation = new CancellationTokenSource();
         ZeepkistNetwork.LobbyGameStateChanged += CloseModSettings;
         _zeepSettingsDrawer = new ZeepSettingsDrawer();
         UIApi.AddZeepGUIDrawer(_zeepSettingsDrawer);
@@ -46,13 +44,6 @@ public static class SettingsApi
 
     internal static void Shutdown()
     {
-        if (_lifetimeCancellation != null)
-        {
-            _lifetimeCancellation.Cancel();
-            _lifetimeCancellation.Dispose();
-            _lifetimeCancellation = null;
-        }
-
         ZeepkistNetwork.LobbyGameStateChanged -= CloseModSettings;
         if (_zeepSettingsDrawer != null)
             UIApi.RemoveZeepGUIDrawer(_zeepSettingsDrawer);
@@ -100,8 +91,8 @@ public static class SettingsApi
     /// Sections assigned to tabs are merged into those tabs; unassigned sections render flat below the tab bar.
     /// </summary>
     /// <remarks>
-    /// If BepInEx has not assigned the plugin instance yet (typical when called from <c>Awake</c>),
-    /// registration runs on the next frame.
+    /// <paramref name="configure"/> runs each time the mod's settings panel is built, against the config entries
+    /// that exist at that point. Calling this from <c>Awake</c>, before or after binding config entries, is fine.
     /// </remarks>
     /// <param name="plugin">The mod plugin instance to configure tabs for.</param>
     /// <param name="configure">Builds the tab layout.</param>
@@ -110,81 +101,34 @@ public static class SettingsApi
         if (plugin == null)
             throw new ArgumentNullException(nameof(plugin));
 
-        ConfigureModSettingsTabs(plugin.Info.Metadata.GUID, configure, plugin.Info);
+        if (configure == null)
+            throw new ArgumentNullException(nameof(configure));
+
+        Layouts.ConfigureTabs(plugin.Info.Metadata.GUID, configure);
     }
 
     /// <summary>
     /// Configures a tabbed layout for the given mod's default settings panel.
     /// </summary>
     /// <remarks>
-    /// If BepInEx has not assigned the plugin instance yet (typical when called from <c>Awake</c>),
-    /// registration runs on the next frame.
+    /// <paramref name="configure"/> runs each time the mod's settings panel is built, against the config entries
+    /// that exist at that point.
     /// </remarks>
     /// <param name="pluginGuid">The BepInEx GUID of the mod to configure tabs for.</param>
     /// <param name="configure">Builds the tab layout.</param>
     public static void ConfigureModSettingsTabs(string pluginGuid, Action<ModSettingsTabsBuilder> configure)
     {
-        if (!Chainloader.PluginInfos.TryGetValue(pluginGuid, out var pluginInfo))
+        if (!Chainloader.PluginInfos.ContainsKey(pluginGuid))
         {
             Logger.LogWarning(
                 $"Cannot configure mod settings tabs for unknown plugin GUID '{pluginGuid}'.");
             return;
         }
 
-        ConfigureModSettingsTabs(pluginGuid, configure, pluginInfo);
-    }
-
-    private static void ConfigureModSettingsTabs(
-        string pluginGuid,
-        Action<ModSettingsTabsBuilder> configure,
-        PluginInfo pluginInfo)
-    {
         if (configure == null)
             throw new ArgumentNullException(nameof(configure));
 
-        if (pluginInfo == null)
-            throw new ArgumentNullException(nameof(pluginInfo));
-
-        if (pluginInfo.Instance == null || pluginInfo.Instance.Config == null)
-        {
-            ConfigureModSettingsTabsNextFrame(pluginGuid, configure, pluginInfo)
-                .Forget(ex =>
-                {
-                    if (ex is OperationCanceledException)
-                        return;
-                    Logger.LogError(
-                        $"Failed to configure mod settings tabs for '{pluginGuid}': {ex}");
-                    CrashlyticsApi.Notify(ex);
-                });
-            return;
-        }
-
-        ApplyModSettingsTabs(pluginGuid, configure, pluginInfo);
-    }
-
-    private static async UniTask ConfigureModSettingsTabsNextFrame(
-        string pluginGuid,
-        Action<ModSettingsTabsBuilder> configure,
-        PluginInfo pluginInfo)
-    {
-        CancellationToken token = _lifetimeCancellation?.Token ?? CancellationToken.None;
-        await UniTask.NextFrame(token);
-        ApplyModSettingsTabs(pluginGuid, configure, pluginInfo);
-    }
-
-    private static void ApplyModSettingsTabs(
-        string pluginGuid,
-        Action<ModSettingsTabsBuilder> configure,
-        PluginInfo pluginInfo)
-    {
-        if (pluginInfo.Instance == null)
-            throw new PluginInstanceNotInitializedException(pluginGuid);
-
-        if (pluginInfo.Instance.Config == null)
-            throw new PluginConfigNotInitializedException(pluginGuid);
-
-        var entriesBySection = ModSettingsDrawerBuildContext.BuildEntriesBySection(pluginInfo);
-        ZeepSettingsTabsRegistry.Configure(pluginGuid, configure, entriesBySection);
+        Layouts.ConfigureTabs(pluginGuid, configure);
     }
 
     /// <summary>
@@ -199,7 +143,7 @@ public static class SettingsApi
     /// </summary>
     /// <param name="pluginGuid">The BepInEx GUID of the mod to clear tab configuration for.</param>
     public static void ClearModSettingsTabs(string pluginGuid)
-        => ZeepSettingsTabsRegistry.ClearTabs(pluginGuid);
+        => Layouts.ClearTabs(pluginGuid);
 
     /// <summary>
     /// Sets a custom display label for a config entry when using the default settings layout.
@@ -222,7 +166,7 @@ public static class SettingsApi
     /// <param name="entry">The config entry to label.</param>
     /// <param name="label">The label to display in the settings panel.</param>
     public static void SetConfigEntryLabel(string pluginGuid, ConfigEntryBase entry, string label)
-        => ZeepSettingsEntryLabelRegistry.SetLabel(pluginGuid, entry.Definition, label);
+        => Layouts.SetLabel(pluginGuid, entry.Definition, label);
 
     /// <summary>
     /// Removes a custom display label for a config entry, restoring the default config key label.
@@ -243,7 +187,7 @@ public static class SettingsApi
     /// <param name="pluginGuid">The BepInEx GUID of the mod that owns the config entry.</param>
     /// <param name="entry">The config entry to clear the label for.</param>
     public static void ClearConfigEntryLabel(string pluginGuid, ConfigEntryBase entry)
-        => ZeepSettingsEntryLabelRegistry.ClearLabel(pluginGuid, entry.Definition);
+        => Layouts.ClearLabel(pluginGuid, entry.Definition);
 
     /// <summary>
     /// Sets a custom draw callback for a config entry when using the default settings layout.
@@ -266,7 +210,7 @@ public static class SettingsApi
     /// <param name="entry">The config entry to draw.</param>
     /// <param name="drawer">The callback invoked to draw this config entry.</param>
     public static void SetConfigEntryDrawer(string pluginGuid, ConfigEntryBase entry, ModSettingsConfigEntryDrawDelegate drawer)
-        => ZeepSettingsEntryDrawerRegistry.SetDrawer(pluginGuid, entry.Definition, drawer);
+        => Layouts.SetEntryDrawer(pluginGuid, entry.Definition, drawer);
 
     /// <summary>
     /// Removes a custom draw callback for a config entry, restoring the default row renderer.
@@ -287,7 +231,7 @@ public static class SettingsApi
     /// <param name="pluginGuid">The BepInEx GUID of the mod that owns the config entry.</param>
     /// <param name="entry">The config entry to clear the drawer for.</param>
     public static void ClearConfigEntryDrawer(string pluginGuid, ConfigEntryBase entry)
-        => ZeepSettingsEntryDrawerRegistry.ClearDrawer(pluginGuid, entry.Definition);
+        => Layouts.ClearEntryDrawer(pluginGuid, entry.Definition);
 
     /// <summary>
     /// Registers a global drawer factory for config entries with the given setting type.
@@ -316,13 +260,11 @@ public static class SettingsApi
         if (factory == null)
             throw new ArgumentNullException(nameof(factory));
 
-        if (ZeepSettingsConfigEntryTypeDrawerRegistry.IsRegistered(settingType))
+        if (Layouts.SetTypeDrawer(settingType, factory))
         {
             Logger.LogWarning(
-                $"Replacing an existing config entry type drawer for '{settingType.FullName}'.");
+                $"Replaced an existing config entry type drawer for '{settingType.FullName}'.");
         }
-
-        ZeepSettingsConfigEntryTypeDrawerRegistry.Register(settingType, factory);
     }
 
     /// <summary>
@@ -340,7 +282,7 @@ public static class SettingsApi
         if (settingType == null)
             throw new ArgumentNullException(nameof(settingType));
 
-        ZeepSettingsConfigEntryTypeDrawerRegistry.Clear(settingType);
+        Layouts.ClearTypeDrawer(settingType);
     }
 
     internal static void DispatchWindowOpened()

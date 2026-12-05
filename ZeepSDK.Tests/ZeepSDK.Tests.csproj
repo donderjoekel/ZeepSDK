@@ -8,6 +8,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- BepInEx.dll is plain .NET; referenced directly because BepInEx.Core's targets strip it from the output. -->
+        <PackageReference Include="BepInEx.BaseLib" Version="5.4.20" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
         <PackageReference Include="MoonSharp" Version="2.0.0" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
@@ -56,6 +58,10 @@
         <Compile Include="..\ZeepSDK\Utilities\Override\ConditionTickType.cs" Link="Source\ConditionTickType.cs" />
         <Compile Include="..\ZeepSDK\Utilities\Override\IConditionTickable.cs" Link="Source\IConditionTickable.cs" />
         <Compile Include="..\ZeepSDK\Utilities\Override\ConditionTickScheduler.cs" Link="Source\ConditionTickScheduler.cs" />
+        <Compile Include="..\ZeepSDK\Settings\Drawers\ZeepSettingsEntryMetadata.cs" Link="Source\ZeepSettingsEntryMetadata.cs" />
+        <Compile Include="..\ZeepSDK\Settings\Layout\*.cs" Link="Source\Settings\Layout\%(Filename)%(Extension)" />
+        <Compile Include="..\ZeepSDK\Settings\ModSettingsTabDefinition.cs" Link="Source\ModSettingsTabDefinition.cs" />
+        <Compile Include="..\ZeepSDK\Settings\ModSettingsTabsBuilder.cs" Link="Source\ModSettingsTabsBuilder.cs" />
         <Compile Include="..\ZeepSDK\Storage\StorageResult.cs" Link="Source\StorageResult.cs" />
         <Compile Include="..\ZeepSDK\Utilities\NaturalStringComparer.cs" Link="Source\NaturalStringComparer.cs" />
         <Compile Include="..\ZeepSDK\Utilities\SequenceComparer.cs" Link="Source\SequenceComparer.cs" />
