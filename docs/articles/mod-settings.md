@@ -78,7 +78,7 @@ _internalFlag = Config.Bind("Debug", "InternalFlag", false, "[hide] Internal use
 _rebuildCache = Config.Bind("Tools", "RebuildCache", false, "[button] Rebuild the local cache");
 ```
 
-The text after the prefix is still used as the tooltip shown when hovering the entry row.
+The text after the prefix is still used as the tooltip shown when hovering the entry row. A section whose entries are all hidden is not shown at all.
 
 ## Customizing the Default Layout
 
@@ -183,6 +183,8 @@ SettingsApi.ConfigureModSettingsTabs(this, tabs =>
 ```
 
 Sections not assigned to any tab render as normal flat sections below the tab bar. Call `ClearModSettingsTabs` to restore the default flat layout.
+
+The tab callback runs each time your settings panel is built, against the config entries that exist at that point. You can call `ConfigureModSettingsTabs` from `Awake` before or after binding the entries it names. A section that does not exist when the panel is built, or that an earlier tab already claimed, is skipped and logged as a warning.
 
 You can also add individual config entries or custom drawers to a tab:
 
