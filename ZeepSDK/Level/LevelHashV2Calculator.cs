@@ -12,41 +12,7 @@ namespace ZeepSDK.Level;
 
 internal static class LevelHashV2Calculator
 {
-    private const string WinSeparator = "\r\n";
-    private const string UnixSeparator = "\n";
     private const int PresentBlockId = 2264;
-
-    internal static LevelHashV2 Calculate(string levelData, string zeepHash)
-    {
-        if (string.IsNullOrEmpty(levelData) || string.IsNullOrEmpty(zeepHash))
-            return null;
-
-        if (levelData.StartsWith("{"))
-            return new LevelHashV2 { Hash = CalculateJsonXxHash(levelData), ZeepHash = zeepHash };
-
-        return CalculateCsv(levelData, zeepHash);
-    }
-
-    internal static LevelHashV2 CalculateCsv(IEnumerable<string> csvLevelData, string zeepHash)
-    {
-        if (csvLevelData == null || string.IsNullOrEmpty(zeepHash))
-            return null;
-
-        CsvZeepLevel csvZeepLevel = CsvZeepLevelParser.Parse(csvLevelData.ToArray());
-        return new LevelHashV2 { Hash = csvZeepLevel?.CalculateXxHash(), ZeepHash = zeepHash };
-    }
-
-    internal static LevelHashV2 CalculateCsv(string csvLevelData, string zeepHash)
-    {
-        if (string.IsNullOrEmpty(csvLevelData) || string.IsNullOrEmpty(zeepHash))
-            return null;
-
-        CsvZeepLevel csvZeepLevel = CsvZeepLevelParser.Parse(
-            csvLevelData.Contains(WinSeparator)
-                ? csvLevelData.Split(WinSeparator)
-                : csvLevelData.Split(UnixSeparator));
-        return new LevelHashV2 { Hash = csvZeepLevel?.CalculateXxHash(), ZeepHash = zeepHash };
-    }
 
     internal static LevelHashV2 CalculateJson(string content)
     {
