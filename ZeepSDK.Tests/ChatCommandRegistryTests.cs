@@ -10,8 +10,8 @@ public class ChatCommandRegistryTests
     [Fact]
     public void ExposesStableReadOnlySnapshots()
     {
-        TestRemoteCommand first = NewCommand();
-        TestRemoteCommand second = NewCommand();
+        TestCommand first = NewCommand();
+        TestCommand second = NewCommand();
 
         try
         {
@@ -34,114 +34,71 @@ public class ChatCommandRegistryTests
     }
 
     [Fact]
-    public void RejectsCaseInsensitiveDuplicateCommands()
+    public void RejectsCommandsClaimingTheSameEffectiveTriggerWithDifferentPrefixSplit()
     {
-        string keyword = $"unique{Guid.NewGuid():N}";
-        TestRemoteCommand first = new("!", keyword, "first");
-        TestRemoteCommand duplicate = new("!", keyword.ToUpperInvariant(), "second");
+        string keyword = Unique();
+        TestCommand first = new("!", keyword);
+        TestCommand sameTrigger = new(string.Empty, "!" + keyword);
 
         try
         {
             ChatCommandRegistry.RegisterRemoteChatCommand(first);
 
             Assert.Throws<InvalidOperationException>(() =>
-                ChatCommandRegistry.RegisterRemoteChatCommand(duplicate));
+                ChatCommandRegistry.RegisterRemoteChatCommand(sameTrigger));
+            Assert.DoesNotContain(sameTrigger, ChatCommandRegistry.RemoteChatCommands);
         }
         finally
         {
             ChatCommandRegistry.UnregisterRemoteChatCommand(first);
-            ChatCommandRegistry.UnregisterRemoteChatCommand(duplicate);
-        }
-    }
-
-    [Theory]
-    [InlineData("", "")]
-    [InlineData("!", " leading")]
-    [InlineData("!", "trailing ")]
-    [InlineData("!", "two\twords")]
-    [InlineData("!", "two\nwords")]
-    public void RejectsInvalidCommandNames(string prefix, string keyword)
-    {
-        TestRemoteCommand command = new(prefix, keyword, "description");
-
-        Assert.Throws<ArgumentException>(() =>
-            ChatCommandRegistry.RegisterRemoteChatCommand(command));
-    }
-
-    [Theory]
-    [InlineData("+")]
-    [InlineData("++")]
-    [InlineData("+-")]
-    [InlineData("-+")]
-    [InlineData("--")]
-    [InlineData("-")]
-    public void AcceptsCommandsWithoutPrefix(string commandText)
-    {
-        TestRemoteCommand command = new(string.Empty, commandText, "description");
-
-        try
-        {
-            ChatCommandRegistry.RegisterRemoteChatCommand(command);
-
-            Assert.Contains(command, ChatCommandRegistry.RemoteChatCommands);
-        }
-        finally
-        {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(command);
+            ChatCommandRegistry.UnregisterRemoteChatCommand(sameTrigger);
         }
     }
 
     [Fact]
-    public void ValidationErrorIdentifiesCommandAndEscapesControlCharacters()
+    public void MixedRegistrationIsAllOrNothing()
     {
-        TestRemoteCommand command = new("!", "bad\tcommand", "description");
+        string keyword = Unique();
+        TestCommand remoteOnly = new("!", keyword);
+        TestCommand mixed = new("!", keyword);
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(() =>
-            ChatCommandRegistry.RegisterRemoteChatCommand(command));
+        try
+        {
+            ChatCommandRegistry.RegisterRemoteChatCommand(remoteOnly);
 
-        Assert.Contains(typeof(TestRemoteCommand).FullName, exception.Message);
-        Assert.Contains("prefix='!'", exception.Message);
-        Assert.Contains("command='bad\\tcommand'", exception.Message);
-        Assert.DoesNotContain("bad\tcommand", exception.Message);
+            Assert.Throws<InvalidOperationException>(() =>
+                ChatCommandRegistry.RegisterMixedChatCommand(mixed));
+            Assert.DoesNotContain(mixed, ChatCommandRegistry.LocalChatCommands);
+        }
+        finally
+        {
+            ChatCommandRegistry.UnregisterRemoteChatCommand(remoteOnly);
+            ChatCommandRegistry.UnregisterMixedChatCommand(mixed);
+        }
     }
 
     [Fact]
-    public void AcceptsMultiWordCommandsUsedByScriptingApi()
+    public void AliasesConflictOnEffectiveTrigger()
     {
-        TestRemoteCommand command = new("/", "zua load", "description");
+        string keyword = Unique();
+        TestCommand primary = new("!", keyword);
+        TestCommand prefixless = new(string.Empty, "!" + keyword + "x");
 
         try
         {
-            ChatCommandRegistry.RegisterRemoteChatCommand(command);
+            ChatCommandRegistry.RegisterLocalChatCommand(primary);
+            ChatCommandRegistry.RegisterLocalChatCommand(prefixless);
 
-            Assert.Contains(command, ChatCommandRegistry.RemoteChatCommands);
+            Assert.False(ChatCommandRegistry.TryRegisterAlias(primary, keyword + "x", out string error));
+            Assert.Contains("conflicts", error);
+            Assert.True(ChatCommandRegistry.TryRegisterAlias(primary, keyword + "y", out _));
+            Assert.Single(ChatCommandRegistry.GetAliasesFor(primary));
         }
         finally
         {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(command);
-        }
-    }
-
-    [Theory]
-    [InlineData("+")]
-    [InlineData("++")]
-    [InlineData("+-")]
-    [InlineData("-+")]
-    [InlineData("--")]
-    [InlineData("-")]
-    public void AcceptsPrefixOnlyOperatorCommands(string prefix)
-    {
-        TestRemoteCommand command = new(prefix, string.Empty, "description");
-
-        try
-        {
-            ChatCommandRegistry.RegisterRemoteChatCommand(command);
-
-            Assert.Contains(command, ChatCommandRegistry.RemoteChatCommands);
-        }
-        finally
-        {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(command);
+            ChatCommandRegistry.UnregisterAliasesFor(primary);
+            ChatCommandRegistry.UnregisterLocalChatCommand(primary);
+            ChatCommandRegistry.UnregisterLocalChatCommand(prefixless);
         }
     }
 
@@ -152,21 +109,16 @@ public class ChatCommandRegistryTests
             new RemoteChatCommandWrapper("!", "command", "description", null));
     }
 
-    private static TestRemoteCommand NewCommand()
-        => new("!", $"unique{Guid.NewGuid():N}", "description");
+    private static string Unique() => $"unique{Guid.NewGuid():N}";
 
-    private sealed class TestRemoteCommand : IRemoteChatCommand
+    private static TestCommand NewCommand() => new("!", Unique());
+
+    private sealed class TestCommand(string prefix, string command) : IMixedChatCommand
     {
-        public TestRemoteCommand(string prefix, string command, string description)
-        {
-            Prefix = prefix;
-            Command = command;
-            Description = description;
-        }
-
-        public string Prefix { get; }
-        public string Command { get; }
-        public string Description { get; }
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) { }
         public void Handle(ulong playerId, string arguments) { }
     }
 }

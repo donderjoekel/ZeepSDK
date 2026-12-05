@@ -9,7 +9,6 @@ namespace ZeepSDK.ChatCommands;
 
 internal class RemoteChatMessageHandler : MonoBehaviourWithLogging, IDisposable
 {
-    private const int MaximumMessageLength = 1024;
     private static readonly ManualLogSource logger = LoggerFactory.GetLogger<RemoteChatMessageHandler>();
     private readonly RemoteCommandRateLimiter rateLimiter = new();
     private bool disposed;
@@ -43,29 +42,16 @@ internal class RemoteChatMessageHandler : MonoBehaviourWithLogging, IDisposable
                 return;
             }
 
-            if (message.Length > MaximumMessageLength)
-                return;
-
-            message = message
-                .Replace("<noparse>", string.Empty)
-                .Replace("</noparse>", string.Empty)
-                .Trim();
-
             if (ZeepkistNetwork.LocalPlayer.SteamID == playerId)
                 return;
 
-            foreach (IRemoteChatCommand remoteChatCommand in ChatCommandRegistry.RemoteChatCommands)
-            {
-                if (remoteChatCommand == null ||
-                    !ChatCommandUtilities.MatchesCommand(message, remoteChatCommand))
-                    continue;
-
-                if (!rateLimiter.TryConsume(playerId, Time.realtimeSinceStartup))
-                    return;
-
-                ProcessRemoteChatCommand(remoteChatCommand, playerId, message);
+            if (!ChatCommandRegistry.TryResolveRemote(message, out IRemoteChatCommand command, out string arguments))
                 return;
-            }
+
+            if (!rateLimiter.TryConsume(playerId, Time.realtimeSinceStartup))
+                return;
+
+            ProcessRemoteChatCommand(command, playerId, arguments);
         }
         catch (Exception e)
         {
@@ -73,10 +59,8 @@ internal class RemoteChatMessageHandler : MonoBehaviourWithLogging, IDisposable
         }
     }
 
-    private static void ProcessRemoteChatCommand(IRemoteChatCommand remoteChatCommand, ulong playerId, string message)
+    private static void ProcessRemoteChatCommand(IRemoteChatCommand remoteChatCommand, ulong playerId, string arguments)
     {
-        string arguments = ChatCommandUtilities.GetArguments(message, remoteChatCommand);
-
         try
         {
             remoteChatCommand.Handle(playerId, arguments);
