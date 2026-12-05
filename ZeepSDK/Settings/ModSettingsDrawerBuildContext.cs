@@ -18,7 +18,7 @@ public sealed class ModSettingsDrawerBuildContext
 {
     private static readonly ManualLogSource Logger = LoggerFactory.GetLogger(typeof(ModSettingsDrawerBuildContext));
 
-    private readonly ModSettingsLayout _layout;
+    private ModSettingsLayout _layout;
 
     /// <summary>
     /// The plugin whose settings are being drawn.
@@ -30,22 +30,23 @@ public sealed class ModSettingsDrawerBuildContext
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> EntriesBySection { get; }
 
-    private ModSettingsDrawerBuildContext(PluginInfo plugin, ModSettingsLayout layout)
+    internal ModSettingsDrawerBuildContext(PluginInfo plugin)
     {
         Plugin = plugin;
-        _layout = layout;
-        EntriesBySection = layout.EntriesBySection;
+        EntriesBySection = ModSettingsLayoutRegistry.Shared.GroupEntries(plugin.Metadata.GUID, GetEntries(plugin));
     }
 
     /// <summary>
     /// Resolves the plugin's layout from its current config entries and every registered customisation.
     /// </summary>
-    internal static ModSettingsDrawerBuildContext Create(PluginInfo plugin)
+    internal static ModSettingsLayout BuildDefaultLayout(PluginInfo plugin)
     {
         var layout = ModSettingsLayoutRegistry.Shared.Build(plugin.Metadata.GUID, GetEntries(plugin));
         Report(layout, plugin.Metadata.GUID);
-        return new ModSettingsDrawerBuildContext(plugin, layout);
+        return layout;
     }
+
+    private ModSettingsLayout DefaultLayout => _layout ??= BuildDefaultLayout(Plugin);
 
     internal static IEnumerable<ConfigEntryBase> GetEntries(PluginInfo plugin)
         => plugin.Instance.Config.Select(pair => pair.Value);
@@ -55,7 +56,7 @@ public sealed class ModSettingsDrawerBuildContext
     /// </summary>
     /// <returns>A sequence of drawers that render the plugin's config entries using the default layout.</returns>
     public IEnumerable<IZeepSettingsDrawer> CreateDefaultDrawers()
-        => ZeepSettingsLayoutRenderer.Render(_layout);
+        => ZeepSettingsLayoutRenderer.Render(DefaultLayout);
 
     /// <summary>
     /// Creates the default drawers for a single BepInEx config section.
@@ -64,7 +65,7 @@ public sealed class ModSettingsDrawerBuildContext
     /// <returns>Drawers for the section header, entries, separators, and trailing spacing.</returns>
     public IEnumerable<IZeepSettingsDrawer> CreateSectionDrawers(string section)
     {
-        return _layout.TryGetSection(section, out var layoutSection)
+        return DefaultLayout.TryGetSection(section, out var layoutSection)
             ? ZeepSettingsLayoutRenderer.RenderSection(layoutSection)
             : [];
     }
@@ -78,7 +79,7 @@ public sealed class ModSettingsDrawerBuildContext
     /// </param>
     /// <returns>Flat section drawers for the remaining sections.</returns>
     public IEnumerable<IZeepSettingsDrawer> CreateFlatSectionDrawers(bool excludeTabbedSections)
-        => ZeepSettingsLayoutRenderer.RenderSections(excludeTabbedSections ? _layout.FlatSections : _layout.Sections);
+        => ZeepSettingsLayoutRenderer.RenderSections(excludeTabbedSections ? DefaultLayout.FlatSections : DefaultLayout.Sections);
 
     /// <summary>
     /// Creates a tabbed settings drawer from a tab configuration callback.

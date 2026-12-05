@@ -33,11 +33,9 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
                 return;
             }
 
-            var buildContext = ModSettingsDrawerBuildContext.Create(plugin);
-
             Drawers = ZeepSettingsDrawerRegistry.TryGetProvider(plugin.Metadata.GUID, out var provider)
-                ? provider(buildContext).ToList()
-                : buildContext.CreateDefaultDrawers().ToList();
+                ? provider(new ModSettingsDrawerBuildContext(plugin)).ToList()
+                : ZeepSettingsLayoutRenderer.Render(ModSettingsDrawerBuildContext.BuildDefaultLayout(plugin)).ToList();
         }
     }
 
@@ -122,7 +120,7 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
 
     private void DrawPlugins(ImGui gui)
     {
-        foreach (var plugin in _plugins)
+        foreach (var plugin in _plugins.ToArray())
         {
             if (gui.ListItem(plugin == _selectedPluginInfo.Plugin,
                     plugin.Metadata.Name + $" ({plugin.Metadata.Version})"))

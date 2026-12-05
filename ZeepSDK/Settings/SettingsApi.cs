@@ -91,8 +91,8 @@ public static class SettingsApi
     /// Sections assigned to tabs are merged into those tabs; unassigned sections render flat below the tab bar.
     /// </summary>
     /// <remarks>
-    /// <paramref name="configure"/> runs each time the mod's settings panel is built, against the config entries
-    /// that exist at that point. Calling this from <c>Awake</c>, before or after binding config entries, is fine.
+    /// <paramref name="configure"/> runs when the mod's registered default layout is first requested for a panel build,
+    /// before the config entries are collected. You can register it from <c>Awake</c> before or after binding entries.
     /// </remarks>
     /// <param name="plugin">The mod plugin instance to configure tabs for.</param>
     /// <param name="configure">Builds the tab layout.</param>
@@ -111,8 +111,8 @@ public static class SettingsApi
     /// Configures a tabbed layout for the given mod's default settings panel.
     /// </summary>
     /// <remarks>
-    /// <paramref name="configure"/> runs each time the mod's settings panel is built, against the config entries
-    /// that exist at that point.
+    /// <paramref name="configure"/> runs when the mod's registered default layout is first requested for a panel build,
+    /// before the config entries are collected.
     /// </remarks>
     /// <param name="pluginGuid">The BepInEx GUID of the mod to configure tabs for.</param>
     /// <param name="configure">Builds the tab layout.</param>

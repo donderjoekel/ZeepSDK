@@ -184,7 +184,7 @@ SettingsApi.ConfigureModSettingsTabs(this, tabs =>
 
 Sections not assigned to any tab render as normal flat sections below the tab bar. Call `ClearModSettingsTabs` to restore the default flat layout.
 
-The tab callback runs each time your settings panel is built, against the config entries that exist at that point. You can call `ConfigureModSettingsTabs` from `Awake` before or after binding the entries it names. A section that does not exist when the panel is built, or that an earlier tab already claimed, is skipped and logged as a warning.
+The tab callback runs before ZeepSDK collects config entries for the default layout. If a custom provider supplies the entire panel without requesting the registered layout, the callback does not run. You can call `ConfigureModSettingsTabs` from `Awake` before or after binding the entries it names. A section that does not exist when the panel is built, or that an earlier tab already claimed, is skipped and logged as a warning.
 
 You can also add individual config entries or custom drawers to a tab:
 

@@ -5,7 +5,7 @@ namespace ZeepSDK.Settings.Drawers;
 
 /// <summary>
 /// Turns a resolved <see cref="ModSettingsLayout"/> into the drawers that render it.
-/// Every layout decision is already made; this only maps tree nodes onto drawers.
+/// Type factories run when their rows are rendered into drawers.
 /// </summary>
 internal static class ZeepSettingsLayoutRenderer
 {
@@ -82,7 +82,7 @@ internal static class ZeepSettingsLayoutRenderer
         return row.DrawerKind switch
         {
             ModSettingsRowDrawerKind.Entry => new ZeepSettingsCustomConfigEntryDrawer(row.Entry, row.Label, row.EntryDrawer),
-            ModSettingsRowDrawerKind.Type => row.TypeDrawer,
+            ModSettingsRowDrawerKind.Type => row.CreateTypeDrawer() ?? new ZeepSettingsEntryDrawer(row.Entry, row.Label),
             _ => new ZeepSettingsEntryDrawer(row.Entry, row.Label)
         };
     }

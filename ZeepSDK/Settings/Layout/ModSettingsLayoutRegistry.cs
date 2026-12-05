@@ -109,6 +109,22 @@ internal sealed class ModSettingsLayoutRegistry
         if (entries == null)
             throw new ArgumentNullException(nameof(entries));
 
+        IReadOnlyList<ModSettingsTabDefinition> definitions = [];
+        Exception tabSpecError = null;
+        if (tabSpec != null)
+        {
+            try
+            {
+                var builder = new ModSettingsTabsBuilder();
+                tabSpec(builder);
+                definitions = builder.Build();
+            }
+            catch (Exception ex) when (captureTabSpecError)
+            {
+                tabSpecError = ex;
+            }
+        }
+
         _labelsByPlugin.TryGetValue(pluginGuid, out var labels);
         _entryDrawersByPlugin.TryGetValue(pluginGuid, out var entryDrawers);
         var resolver = new RowResolver(labels, entryDrawers, _typeDrawers);
@@ -137,64 +153,46 @@ internal sealed class ModSettingsLayoutRegistry
         var warnings = new List<string>();
         var tabs = new List<ModSettingsLayoutTab>();
         var assignedSections = new HashSet<string>(StringComparer.Ordinal);
-        Exception tabSpecError = null;
-
-        if (tabSpec != null)
+        foreach (var definition in definitions)
         {
-            IReadOnlyList<ModSettingsTabDefinition> definitions;
-            try
+            var items = new List<ModSettingsLayoutTabItem>(definition.Items.Count);
+            foreach (var item in definition.Items)
             {
-                var builder = new ModSettingsTabsBuilder();
-                tabSpec(builder);
-                definitions = builder.Build();
-            }
-            catch (Exception ex) when (captureTabSpecError)
-            {
-                tabSpecError = ex;
-                definitions = [];
-            }
-
-            foreach (var definition in definitions)
-            {
-                var items = new List<ModSettingsLayoutTabItem>(definition.Items.Count);
-                foreach (var item in definition.Items)
+                switch (item)
                 {
-                    switch (item)
-                    {
-                        case ModSettingsTabSectionItem sectionItem:
-                            string name = sectionItem.SectionName;
-                            if (!entriesBySection.ContainsKey(name))
-                            {
-                                warnings.Add(
-                                    $"Mod settings tab configuration for '{pluginGuid}' references unknown section '{name}'. Section was skipped.");
-                                break;
-                            }
-
-                            if (!assignedSections.Add(name))
-                            {
-                                warnings.Add(
-                                    $"Mod settings tab configuration for '{pluginGuid}' assigns section '{name}' to multiple tabs. Section was skipped.");
-                                break;
-                            }
-
-                            if (sectionsByName.TryGetValue(name, out var section))
-                                items.Add(new ModSettingsLayoutTabSection(section));
+                    case ModSettingsTabSectionItem sectionItem:
+                        string name = sectionItem.SectionName;
+                        if (!entriesBySection.ContainsKey(name))
+                        {
+                            warnings.Add(
+                                $"Mod settings tab configuration for '{pluginGuid}' references unknown section '{name}'. Section was skipped.");
                             break;
+                        }
 
-                        case ModSettingsTabEntryItem entryItem:
-                            if (!ZeepSettingsEntryMetadata.IsHidden(entryItem.Entry))
-                                items.Add(new ModSettingsLayoutTabRow(resolver.Resolve(entryItem.Entry, entryItem.Label)));
+                        if (!assignedSections.Add(name))
+                        {
+                            warnings.Add(
+                                $"Mod settings tab configuration for '{pluginGuid}' assigns section '{name}' to multiple tabs. Section was skipped.");
                             break;
+                        }
 
-                        case ModSettingsTabDrawerItem drawerItem:
-                            items.Add(new ModSettingsLayoutTabDrawer(drawerItem.Drawer));
-                            break;
-                    }
+                        if (sectionsByName.TryGetValue(name, out var section))
+                            items.Add(new ModSettingsLayoutTabSection(section));
+                        break;
+
+                    case ModSettingsTabEntryItem entryItem:
+                        if (!ZeepSettingsEntryMetadata.IsHidden(entryItem.Entry))
+                            items.Add(new ModSettingsLayoutTabRow(resolver.Resolve(entryItem.Entry, entryItem.Label)));
+                        break;
+
+                    case ModSettingsTabDrawerItem drawerItem:
+                        items.Add(new ModSettingsLayoutTabDrawer(drawerItem.Drawer));
+                        break;
                 }
-
-                if (items.Count > 0)
-                    tabs.Add(new ModSettingsLayoutTab(definition.Label, items));
             }
+
+            if (items.Count > 0)
+                tabs.Add(new ModSettingsLayoutTab(definition.Label, items));
         }
 
         var flatSections = new List<ModSettingsLayoutSection>(sections.Count);
@@ -205,6 +203,13 @@ internal sealed class ModSettingsLayoutRegistry
         }
 
         return new ModSettingsLayout(entriesBySection, sections, tabs, flatSections, warnings, tabSpecError);
+    }
+
+    public IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> GroupEntries(
+        string pluginGuid, IEnumerable<ConfigEntryBase> entries)
+    {
+        _labelsByPlugin.TryGetValue(pluginGuid, out var labels);
+        return GroupAndSort(entries, labels);
     }
 
     private static Dictionary<string, IReadOnlyList<ConfigEntryBase>> GroupAndSort(
@@ -308,11 +313,7 @@ internal sealed class ModSettingsLayoutRegistry
                 return new ModSettingsLayoutRow(entry, label, ModSettingsRowDrawerKind.Entry, entryDrawer, null);
 
             if (_typeDrawers.TryGetValue(entry.SettingType, out var factory))
-            {
-                IZeepSettingsDrawer typeDrawer = factory(entry, label);
-                if (typeDrawer != null)
-                    return new ModSettingsLayoutRow(entry, label, ModSettingsRowDrawerKind.Type, null, typeDrawer);
-            }
+                return new ModSettingsLayoutRow(entry, label, ModSettingsRowDrawerKind.Type, null, factory);
 
             return new ModSettingsLayoutRow(entry, label, ModSettingsRowDrawerKind.Default, null, null);
         }

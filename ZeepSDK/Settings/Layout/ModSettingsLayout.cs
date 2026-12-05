@@ -127,7 +127,7 @@ internal sealed class ModSettingsLayoutSection
 }
 
 /// <summary>
-/// Which drawer won for a row: per-entry callback, then type factory, then the built-in row.
+/// Which drawer a row requests: per-entry callback, then type factory, then the built-in row.
 /// </summary>
 internal enum ModSettingsRowDrawerKind
 {
@@ -138,18 +138,20 @@ internal enum ModSettingsRowDrawerKind
 
 internal sealed class ModSettingsLayoutRow
 {
+    private readonly ModSettingsConfigEntryTypeDrawerFactory _typeDrawerFactory;
+
     internal ModSettingsLayoutRow(
         ConfigEntryBase entry,
         string label,
         ModSettingsRowDrawerKind drawerKind,
         ModSettingsConfigEntryDrawDelegate entryDrawer,
-        IZeepSettingsDrawer typeDrawer)
+        ModSettingsConfigEntryTypeDrawerFactory typeDrawerFactory)
     {
         Entry = entry;
         Label = label;
         DrawerKind = drawerKind;
         EntryDrawer = entryDrawer;
-        TypeDrawer = typeDrawer;
+        _typeDrawerFactory = typeDrawerFactory;
     }
 
     public ConfigEntryBase Entry { get; }
@@ -169,7 +171,7 @@ internal sealed class ModSettingsLayoutRow
     public ModSettingsConfigEntryDrawDelegate EntryDrawer { get; }
 
     /// <summary>
-    /// The drawer the type factory created when <see cref="DrawerKind"/> is <see cref="ModSettingsRowDrawerKind.Type"/>.
+    /// Creates the type drawer, or returns <see langword="null"/> if the built-in drawer should be used.
     /// </summary>
-    public IZeepSettingsDrawer TypeDrawer { get; }
+    public IZeepSettingsDrawer CreateTypeDrawer() => _typeDrawerFactory?.Invoke(Entry, Label);
 }

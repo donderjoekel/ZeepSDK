@@ -150,6 +150,28 @@ public class ModSettingsLayoutTests
     }
 
     [Fact]
+    public void TabSpec_CanBindAndCustomizeASectionInTheSameBuild()
+    {
+        ModSettingsConfigEntryDrawDelegate drawer = (_, _, _) => { };
+        _registry.ConfigureTabs(Guid, tabs =>
+        {
+            var entry = _config.Bind("Late", "Value", 3);
+            _registry.SetLabel(Guid, entry.Definition, "Custom Value");
+            _registry.SetEntryDrawer(Guid, entry.Definition, drawer);
+            tabs.Tab("Gameplay", "Late");
+        });
+
+        var layout = Build();
+
+        var section = Assert.IsType<ModSettingsLayoutTabSection>(Assert.Single(Assert.Single(layout.Tabs).Items));
+        var row = Assert.Single(section.Section.Rows);
+        Assert.Equal("Custom Value", row.DisplayLabel);
+        Assert.Same(drawer, row.EntryDrawer);
+        Assert.Empty(layout.FlatSections);
+        Assert.Empty(layout.Warnings);
+    }
+
+    [Fact]
     public void EntryReferencedByTabSpecButBoundLater_IsResolvedAtBuildTime()
     {
         ConfigEntry<bool> late = null;
@@ -314,12 +336,12 @@ public class ModSettingsLayoutTests
         Assert.Equal(ModSettingsRowDrawerKind.Entry, rows[custom].DrawerKind);
         Assert.Same(entryDrawer, rows[custom].EntryDrawer);
         Assert.Equal(ModSettingsRowDrawerKind.Type, rows[typed].DrawerKind);
-        Assert.Same(typeDrawer, rows[typed].TypeDrawer);
+        Assert.Same(typeDrawer, rows[typed].CreateTypeDrawer());
         Assert.Equal(ModSettingsRowDrawerKind.Default, rows[plain].DrawerKind);
     }
 
     [Fact]
-    public void TypeDrawerFactory_ReceivesResolvedLabel_AndNullResultFallsBackToDefault()
+    public void TypeDrawerFactory_RunsOnlyForMaterializedRows_AndReceivesResolvedLabels()
     {
         var labelled = _config.Bind("General", "Labelled", Mode.Fast);
         var unlabelled = _config.Bind("General", "Unlabelled", Mode.Slow);
@@ -334,8 +356,14 @@ public class ModSettingsLayoutTests
 
         var rows = Assert.Single(Build().Sections).Rows;
 
-        Assert.All(rows, row => Assert.Equal(ModSettingsRowDrawerKind.Default, row.DrawerKind));
+        Assert.Empty(received);
+        _registry.ClearTypeDrawer(typeof(Mode));
+
+        Assert.Null(rows.Single(row => row.Entry == labelled).CreateTypeDrawer());
+        Assert.Single(received);
         Assert.Equal("Speed", received[labelled]);
+
+        Assert.Null(rows.Single(row => row.Entry == unlabelled).CreateTypeDrawer());
         Assert.Null(received[unlabelled]);
     }
 
