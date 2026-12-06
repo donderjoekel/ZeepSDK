@@ -468,6 +468,12 @@ private void OnDestroy()
 }
 ```
 
+Alternatively, register with `AddRemoteChatCommand` and dispose the returned `IChatCommandRegistration` to unregister the command.
+
+## Overlapping Commands
+
+When more than one command matches a message, the command with the longest trigger (prefix + command text) runs; equally long triggers run in registration order. For example, with `!vote` and `!vote skip` registered, `!vote skip now` runs `!vote skip`. This is the same rule local commands use.
+
 ## Differences from Local Commands
 
 | Feature | Local Commands | Remote Commands |

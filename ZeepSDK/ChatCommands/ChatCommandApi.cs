@@ -341,6 +341,93 @@ public static class ChatCommandApi
         }
     }
 
+    /// <summary>
+    /// Registers a local chat command and returns its registration. Dispose the registration to unregister the
+    /// command and its aliases.
+    /// </summary>
+    /// <param name="prefix">The prefix to use for the command</param>
+    /// <param name="command">The keyword for the command</param>
+    /// <param name="description">The description for the command</param>
+    /// <param name="callback">The callback to invoke whenever the command gets used</param>
+    /// <returns>The registration; <see cref="IChatCommandRegistration.IsRegistered"/> is false if registration failed.</returns>
+    public static IChatCommandRegistration AddLocalChatCommand(
+        string prefix,
+        string command,
+        string description,
+        LocalChatCommandCallbackDelegate callback
+    )
+        => TryRegister(
+            () => ChatCommandRegistry.RegisterLocalChatCommand(
+                new LocalChatCommandWrapper(prefix, command, description, callback)),
+            nameof(AddLocalChatCommand));
+
+    /// <summary>
+    /// Registers a local chat command and returns its registration. Dispose the registration to unregister the
+    /// command and its aliases.
+    /// </summary>
+    /// <param name="command">The command to register</param>
+    /// <returns>The registration; <see cref="IChatCommandRegistration.IsRegistered"/> is false if registration failed.</returns>
+    public static IChatCommandRegistration AddLocalChatCommand(ILocalChatCommand command)
+        => TryRegister(() => ChatCommandRegistry.RegisterLocalChatCommand(command), nameof(AddLocalChatCommand));
+
+    /// <summary>
+    /// Registers a remote chat command and returns its registration. Dispose the registration to unregister the
+    /// command.
+    /// </summary>
+    /// <param name="prefix">The prefix for the command. Note: this should not start with a / as this does not work</param>
+    /// <param name="command">The keyword for the command</param>
+    /// <param name="description">The description for the command</param>
+    /// <param name="callback">The callback to invoke whenever the command gets used</param>
+    /// <returns>The registration; <see cref="IChatCommandRegistration.IsRegistered"/> is false if registration failed.</returns>
+    public static IChatCommandRegistration AddRemoteChatCommand(
+        string prefix,
+        string command,
+        string description,
+        RemoteChatCommandCallbackDelegate callback
+    )
+        => TryRegister(
+            () => ChatCommandRegistry.RegisterRemoteChatCommand(
+                new RemoteChatCommandWrapper(prefix, command, description, callback)),
+            nameof(AddRemoteChatCommand));
+
+    /// <summary>
+    /// Registers a remote chat command and returns its registration. Dispose the registration to unregister the
+    /// command.
+    /// </summary>
+    /// <param name="command">The command to register</param>
+    /// <returns>The registration; <see cref="IChatCommandRegistration.IsRegistered"/> is false if registration failed.</returns>
+    public static IChatCommandRegistration AddRemoteChatCommand(IRemoteChatCommand command)
+        => TryRegister(() => ChatCommandRegistry.RegisterRemoteChatCommand(command), nameof(AddRemoteChatCommand));
+
+    /// <summary>
+    /// Registers a mixed chat command and returns its registration. Dispose the registration to unregister both
+    /// the local and remote halves of the command and its aliases.
+    /// </summary>
+    /// <param name="prefix">The prefix for the command. Note: this should not start with a / as this does not work</param>
+    /// <param name="command">The keyword for the command</param>
+    /// <param name="description">The description for the command</param>
+    /// <param name="callback">The callback to invoke whenever the command gets used</param>
+    /// <returns>The registration; <see cref="IChatCommandRegistration.IsRegistered"/> is false if registration failed.</returns>
+    public static IChatCommandRegistration AddMixedChatCommand(
+        string prefix,
+        string command,
+        string description,
+        MixedChatCommandCallbackDelegate callback
+    )
+        => TryRegister(
+            () => ChatCommandRegistry.RegisterMixedChatCommand(
+                new MixedChatCommandWrapper(prefix, command, description, callback)),
+            nameof(AddMixedChatCommand));
+
+    /// <summary>
+    /// Registers a mixed chat command and returns its registration. Dispose the registration to unregister both
+    /// the local and remote halves of the command and its aliases.
+    /// </summary>
+    /// <param name="command">The command to register</param>
+    /// <returns>The registration; <see cref="IChatCommandRegistration.IsRegistered"/> is false if registration failed.</returns>
+    public static IChatCommandRegistration AddMixedChatCommand(IMixedChatCommand command)
+        => TryRegister(() => ChatCommandRegistry.RegisterMixedChatCommand(command), nameof(AddMixedChatCommand));
+
     private static IChatCommandRegistration TryRegister(Func<IChatCommandRegistration> register, string operation)
     {
         try
