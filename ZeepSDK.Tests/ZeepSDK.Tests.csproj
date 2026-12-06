@@ -42,8 +42,11 @@
         <Compile Include="..\ZeepSDK\Level\CsvZeepBlock.cs" Link="Source\CsvZeepBlock.cs" />
         <Compile Include="..\ZeepSDK\Level\CsvZeepLevel.cs" Link="Source\CsvZeepLevel.cs" />
         <Compile Include="..\ZeepSDK\Level\CsvZeepLevelParser.cs" Link="Source\CsvZeepLevelParser.cs" />
+        <Compile Include="..\ZeepSDK\Level\LevelHasher.cs" Link="Source\LevelHasher.cs" />
+        <Compile Include="..\ZeepSDK\Level\LevelHashes.cs" Link="Source\LevelHashes.cs" />
         <Compile Include="..\ZeepSDK\Level\LevelHashV2.cs" Link="Source\LevelHashV2.cs" />
         <Compile Include="..\ZeepSDK\Level\LevelHashV2Calculator.cs" Link="Source\LevelHashV2Calculator.cs" />
+        <Compile Include="..\ZeepSDK\Level\LevelSource.cs" Link="Source\LevelSource.cs" />
         <Compile Include="..\ZeepSDK\Numerics\Vector2.cs" Link="Source\Vector2.cs" />
         <Compile Include="..\ZeepSDK\Numerics\Vector3.cs" Link="Source\Vector3.cs" />
         <Compile Include="..\ZeepSDK\Playlist\PlaylistPath.cs" Link="Source\PlaylistPath.cs" />
