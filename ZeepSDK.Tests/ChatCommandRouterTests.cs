@@ -543,6 +543,36 @@ public class ChatCommandRouterTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyUnregisterOfAnEqualInstanceRemovesBothHalvesOfTheMatchedMixedCommand(bool unregisterRemote)
+    {
+        string owner = Guid.NewGuid().ToString("N");
+        EqualMixedCommand registered = new("!", "halves" + owner, owner);
+        EqualMixedCommand lookalike = new("!", "halves" + owner, owner);
+        IChatCommandRegistration registration = ChatCommandRegistry.RegisterMixedChatCommand(registered);
+        Assert.True(ChatCommandRegistry.TryRegisterAlias(registered, "hv" + owner, out string error), error);
+
+        try
+        {
+            ChatCommandRegistry.Unregister(lookalike, unregisterRemote
+                ? ChatCommandRegistry.EqualityFallback.Remote
+                : ChatCommandRegistry.EqualityFallback.Local);
+
+            Assert.False(registration.IsRegistered);
+            Assert.DoesNotContain(registered, ChatCommandRegistry.LocalChatCommands, ReferenceEqualityComparer.Instance);
+            Assert.DoesNotContain(registered, ChatCommandRegistry.RemoteChatCommands, ReferenceEqualityComparer.Instance);
+            Assert.False(ChatCommandRouter.TryRouteLocal("!halves" + owner, out _, out _));
+            Assert.False(ChatCommandRouter.TryRouteRemote("!halves" + owner, out _, out _));
+            Assert.False(ChatCommandRouter.TryRouteLocal("!hv" + owner, out _, out _));
+        }
+        finally
+        {
+            ChatCommandRegistry.Unregister(registered);
+        }
+    }
+
     private static void AssertRoutesLocal(string message, IChatCommand expected, string expectedArguments)
     {
         Assert.True(ChatCommandRouter.TryRouteLocal(message, out ILocalChatCommand command, out string arguments),

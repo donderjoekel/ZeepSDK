@@ -142,11 +142,18 @@ public static class ChatCommandRegistry
         int remoteIndex = chatCommand is IRemoteChatCommand remote
             ? IndexOfCommand(remoteChatCommands, remote, (fallback & EqualityFallback.Remote) != 0)
             : -1;
+        // An entry matched by equality is removed from every scope it is registered in (both halves of a mixed
+        // command), but only by its exact instance: the fallback never reaches into the scope the caller didn't name.
+        if (remoteIndex < 0 && localIndex >= 0 && localChatCommands[localIndex] is IRemoteChatCommand localMatch)
+            remoteIndex = remoteChatCommands.FindIndex(entry => ReferenceEquals(entry, localMatch));
+        if (localIndex < 0 && remoteIndex >= 0 && remoteChatCommands[remoteIndex] is ILocalChatCommand remoteMatch)
+            localIndex = localChatCommands.FindIndex(entry => ReferenceEquals(entry, remoteMatch));
+
         IChatCommand removedLocal = localIndex >= 0 ? localChatCommands[localIndex] : null;
         IChatCommand removedRemote = remoteIndex >= 0 ? remoteChatCommands[remoteIndex] : null;
 
-        // Only commands with a local scope can have aliases; remote-only removal never inspects them.
-        SortedSet<int> localIndices = chatCommand is ILocalChatCommand
+        // Only commands with a local entry can have aliases; remote-only removal never inspects them.
+        SortedSet<int> localIndices = chatCommand is ILocalChatCommand || removedLocal != null
             ? FindAliasIndices(chatCommand, removedLocal)
             : new SortedSet<int>();
         if (localIndex >= 0)
