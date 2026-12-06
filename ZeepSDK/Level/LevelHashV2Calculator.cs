@@ -12,55 +12,16 @@ namespace ZeepSDK.Level;
 
 internal static class LevelHashV2Calculator
 {
-    private const string WinSeparator = "\r\n";
-    private const string UnixSeparator = "\n";
     private const int PresentBlockId = 2264;
-
-    internal static LevelHashV2 Calculate(string levelData, string zeepHash)
-    {
-        if (string.IsNullOrEmpty(levelData) || string.IsNullOrEmpty(zeepHash))
-            return null;
-
-        if (levelData.StartsWith("{"))
-            return new LevelHashV2 { Hash = CalculateJsonXxHash(levelData), ZeepHash = zeepHash };
-
-        return CalculateCsv(levelData, zeepHash);
-    }
-
-    internal static LevelHashV2 CalculateCsv(IEnumerable<string> csvLevelData, string zeepHash)
-    {
-        if (csvLevelData == null || string.IsNullOrEmpty(zeepHash))
-            return null;
-
-        CsvZeepLevel csvZeepLevel = CsvZeepLevelParser.Parse(csvLevelData.ToArray());
-        return new LevelHashV2 { Hash = csvZeepLevel?.CalculateXxHash(), ZeepHash = zeepHash };
-    }
-
-    internal static LevelHashV2 CalculateCsv(string csvLevelData, string zeepHash)
-    {
-        if (string.IsNullOrEmpty(csvLevelData) || string.IsNullOrEmpty(zeepHash))
-            return null;
-
-        CsvZeepLevel csvZeepLevel = CsvZeepLevelParser.Parse(
-            csvLevelData.Contains(WinSeparator)
-                ? csvLevelData.Split(WinSeparator)
-                : csvLevelData.Split(UnixSeparator));
-        return new LevelHashV2 { Hash = csvZeepLevel?.CalculateXxHash(), ZeepHash = zeepHash };
-    }
-
-    internal static LevelHashV2 CalculateJson(string content)
-    {
-        JObject root = ParseCanonicalJson(content);
-        return new LevelHashV2
-        {
-            Hash = XxHash(CanonicalJsonBlocks(root)),
-            ZeepHash = root["level"]?["zeepHash"]?.Value<string>()
-        };
-    }
 
     internal static string CalculateJsonXxHash(string content)
     {
-        return CalculateJson(content)?.Hash;
+        JObject root = ParseCanonicalJson(content);
+        string hash = XxHash(CanonicalJsonBlocks(root));
+        // Hash compatibility: this has always also read level.zeepHash, which throws when "level" is not an
+        // object (e.g. JSON null) and so leaves such levels without a V2 hash. Keep the read to keep that result.
+        _ = root["level"]?["zeepHash"]?.Value<string>();
+        return hash;
     }
 
     private static string CanonicalJsonBlocks(JObject root)

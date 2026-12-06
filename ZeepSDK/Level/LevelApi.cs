@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using BepInEx.Logging;
 using JetBrains.Annotations;
 using Newtonsoft.Json;
@@ -15,8 +14,8 @@ namespace ZeepSDK.Level;
 [PublicAPI]
 public static class LevelApi
 {
-    private static readonly Dictionary<string, string> uidToHash = new();
-    private static ManualLogSource _logger = LoggerFactory.GetLogger(typeof(LevelApi));
+    private static readonly ManualLogSource _logger = LoggerFactory.GetLogger(typeof(LevelApi));
+    private static readonly LevelHasher _hasher = new(ReadJsonZeepHash);
 
     /// <summary>
     /// The hash of the current level
@@ -49,8 +48,21 @@ public static class LevelApi
 
     private static void FinishLoading(SetupGame instance)
     {
-        CurrentHash = GetLevelHash(instance.GlobalLevel);
-        CurrentHashV2 = GetLevelHashV2(instance.GlobalLevel);
+        LevelScriptableObject level = instance.GlobalLevel;
+        try
+        {
+            LevelHashes hashes = _hasher.Hash(CreateSource(level));
+            CurrentHash = hashes.ZeepHash;
+            CurrentHashV2 = hashes.HashV2;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError("Failed to calculate level hashes");
+            _logger.LogError(e);
+            // The zeepHash alone may still succeed when only the V2 hash failed.
+            CurrentHash = GetLevelHash(level);
+            CurrentHashV2 = null;
+        }
     }
 
     private static LevelScriptableObject GetLevelFromLoader()
@@ -74,18 +86,7 @@ public static class LevelApi
     {
         try
         {
-            string zeepHash = GetLevelHash(levelScriptableObject);
-            if (string.IsNullOrEmpty(zeepHash))
-                return null;
-
-            levelScriptableObject.ForceCheckIfOldOrNewData();
-            bool useV15LevelData = levelScriptableObject.useLevelV15Data ||
-                                   levelScriptableObject.UseAvonturenLevel ||
-                                   levelScriptableObject.IsAdventureLevel;
-
-            return useV15LevelData
-                ? LevelHashV2Calculator.Calculate(levelScriptableObject.GetV15LevelData(), zeepHash)
-                : LevelHashV2Calculator.CalculateCsv(levelScriptableObject.GetOldLevelData(), zeepHash);
+            return _hasher.Hash(CreateSource(levelScriptableObject)).HashV2;
         }
         catch (Exception e)
         {
@@ -104,40 +105,7 @@ public static class LevelApi
     {
         try
         {
-            const string winSeparator = "\r\n";
-            const string unixSeparator = "\n";
-
-            levelScriptableObject.ForceCheckIfOldOrNewData();
-
-            CsvZeepLevel csvZeepLevel;
-
-            if (levelScriptableObject.useLevelV15Data)
-            {
-                string v15LevelData = levelScriptableObject.GetV15LevelData();
-
-                if (v15LevelData.StartsWith("{"))
-                {
-                    v15LevelJSON v15LevelJson = JsonConvert.DeserializeObject<v15LevelJSON>(
-                        LevelHashV2Calculator.NormalizeNonFiniteJsonNumbers(v15LevelData));
-                    if (v15LevelJson != null && (levelScriptableObject.UseAvonturenLevel || levelScriptableObject.IsAdventureLevel))
-                        return levelScriptableObject.UID;
-                    return v15LevelJson.level.zeepHash;
-                }
-
-                csvZeepLevel = CsvZeepLevelParser.Parse(
-                    v15LevelData.Contains(winSeparator)
-                        ? v15LevelData.Split(winSeparator)
-                        : v15LevelData.Split(unixSeparator));
-            }
-            else
-            {
-                csvZeepLevel = CsvZeepLevelParser.Parse(levelScriptableObject.GetOldLevelData());
-            }
-
-            if (csvZeepLevel != null && (levelScriptableObject.UseAvonturenLevel || levelScriptableObject.IsAdventureLevel))
-                return levelScriptableObject.UID;
-
-            return csvZeepLevel?.CalculateHash();
+            return _hasher.ZeepHash(CreateSource(levelScriptableObject));
         }
         catch (Exception e)
         {
@@ -147,4 +115,21 @@ public static class LevelApi
         }
     }
 
+    private static LevelSource CreateSource(LevelScriptableObject levelScriptableObject)
+    {
+        levelScriptableObject.ForceCheckIfOldOrNewData();
+        return new LevelSource(
+            levelScriptableObject.useLevelV15Data,
+            levelScriptableObject.UseAvonturenLevel || levelScriptableObject.IsAdventureLevel,
+            levelScriptableObject.UID,
+            () => levelScriptableObject.GetV15LevelData(),
+            () => levelScriptableObject.GetOldLevelData());
+    }
+
+    private static string ReadJsonZeepHash(string json)
+    {
+        v15LevelJSON v15LevelJson = JsonConvert.DeserializeObject<v15LevelJSON>(json)
+                                    ?? throw new JsonSerializationException("Level JSON deserialized to null");
+        return v15LevelJson.level?.zeepHash;
+    }
 }
