@@ -46,9 +46,9 @@ public sealed class ModSettingsDrawerBuildContext
     /// Creates flat section drawers for sections not assigned to a configured tab layout.
     /// </summary>
     /// <param name="excludeTabbedSections">
-    /// When <see langword="true"/>, sections and entries placed in tabs are omitted: those configured via
-    /// <see cref="SettingsApi.ConfigureModSettingsTabs(BaseUnityPlugin, Action{ModSettingsTabsBuilder})"/>
-    /// and those placed by <see cref="CreateTabbedSectionsDrawer"/> on this context.
+    /// When <see langword="true"/>, sections and entries placed in tabs configured via
+    /// <see cref="SettingsApi.ConfigureModSettingsTabs(BaseUnityPlugin, Action{ModSettingsTabsBuilder})"/> are omitted.
+    /// Tabs created with <see cref="CreateTabbedSectionsDrawer"/> are not taken into account.
     /// </param>
     /// <returns>Flat section drawers for the remaining sections.</returns>
     public IEnumerable<IZeepSettingsDrawer> CreateFlatSectionDrawers(bool excludeTabbedSections)

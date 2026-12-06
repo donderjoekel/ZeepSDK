@@ -418,11 +418,13 @@ public class ModSettingsProfileTests
     }
 
     [Fact]
-    public void Tabs_ThrowingConfigurationRunsOnce()
+    public void Tabs_ThrowingConfigurationIsRetriedAndReportedOncePerEntrySet()
     {
         var a = Bool("A", "One");
+        var b = Bool("B", "Two");
         var runs = 0;
-        var profile = NewProfile();
+        var reports = 0;
+        var profile = new ModSettingsProfile(Guid, new ModSettingsTypeDrawers(), _ => reports++);
         profile.ConfigureTabs(_ =>
         {
             runs++;
@@ -431,7 +433,43 @@ public class ModSettingsProfileTests
 
         Assert.Equal("header:A, entry:A.One, sep, space", Build(profile, a));
         Assert.Equal("header:A, entry:A.One, sep, space", Build(profile, a));
-        Assert.Equal(1, runs);
+        Assert.Equal(2, runs);
+        Assert.Equal(1, reports);
+
+        Build(profile, a, b);
+        Assert.Equal(2, reports);
+    }
+
+    [Fact]
+    public void Tabs_TransientFailureIsRetriedOnTheNextBuild()
+    {
+        var a = Bool("A", "One");
+        var fail = true;
+        var profile = NewProfile();
+        profile.ConfigureTabs(tabs =>
+        {
+            if (fail)
+                throw new InvalidOperationException("boom");
+            tabs.Tab("Main", "A");
+        });
+
+        Assert.Equal("header:A, entry:A.One, sep, space", Build(profile, a));
+
+        fail = false;
+        Assert.Equal("tabs[Main: header:A, entry:A.One, sep, space]", Build(profile, a));
+    }
+
+    [Fact]
+    public void Tabs_FailingReplacementKeepsTheLastWorkingLayout()
+    {
+        var a = Bool("A", "One");
+        var profile = NewProfile();
+        profile.ConfigureTabs(tabs => tabs.Tab("Main", "A"));
+        Assert.Equal("tabs[Main: header:A, entry:A.One, sep, space]", Build(profile, a));
+
+        profile.ConfigureTabs(_ => throw new InvalidOperationException("boom"));
+
+        Assert.Equal("tabs[Main: header:A, entry:A.One, sep, space]", Build(profile, a));
     }
 
     [Fact]
@@ -482,21 +520,23 @@ public class ModSettingsProfileTests
     }
 
     [Fact]
-    public void Provider_FlatSectionsExcludeTabsCreatedOnTheSameBuild()
+    public void Provider_FlatSectionsOnlyExcludeConfiguredTabs()
     {
         var general = Bool("General", "Enabled");
-        var pulled = Bool("Tools", "Rebuild");
+        var configured = Bool("Tools", "Rebuild");
         var other = Bool("Tools", "Verbose");
         var profile = NewProfile();
+        profile.ConfigureTabs(t => t.Tab("Actions").Entry(configured));
         profile.SetDrawersProvider(build =>
         {
-            var tabs = build.CreateTabContents(t => t.Tab("Main", "General").Entry(pulled));
-            return new IZeepSettingsDrawer[] { Kit.Tabs(tabs) }.Concat(build.CreateFlatSectionDrawers(excludeTabbed: true));
+            // Built and discarded: must not hide anything from the flat sections.
+            build.CreateTabContents(t => t.Tab("Main", "General").Entry(other));
+            return build.CreateFlatSectionDrawers(excludeTabbed: true);
         });
 
         Assert.Equal(
-            "tabs[Main: header:General, entry:General.Enabled, sep, space, entry:Tools.Rebuild, sep], header:Tools, entry:Tools.Verbose, sep, space",
-            Build(profile, general, pulled, other));
+            "header:General, entry:General.Enabled, sep, space, header:Tools, entry:Tools.Verbose, sep, space",
+            Build(profile, general, configured, other));
     }
 
     [Fact]

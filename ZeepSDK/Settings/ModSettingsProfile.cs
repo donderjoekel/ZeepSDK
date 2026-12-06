@@ -35,6 +35,11 @@ internal sealed class ModSettingsProfile
     private Action<ModSettingsTabsBuilder> _configureTabs;
     private IReadOnlyList<ModSettingsTabDefinition> _resolvedTabs;
     private HashSet<ConfigEntryBase> _resolvedTabsEntries;
+
+    // The last layout any tab callback produced successfully. A callback that fails keeps showing it,
+    // as a failed registration used to leave the previous layout in place.
+    private IReadOnlyList<ModSettingsTabDefinition> _lastWorkingTabs;
+    private HashSet<ConfigEntryBase> _failedTabsEntries;
     private Func<ModSettingsBuild, IEnumerable<IZeepSettingsDrawer>> _drawersProvider;
 
     public ModSettingsProfile(string pluginGuid, ModSettingsTypeDrawers typeDrawers, Action<Exception> reportError = null)
@@ -107,6 +112,7 @@ internal sealed class ModSettingsProfile
     public void ClearTabs()
     {
         _configureTabs = null;
+        _lastWorkingTabs = null;
         ForgetResolvedTabs();
     }
 
@@ -147,8 +153,9 @@ internal sealed class ModSettingsProfile
     }
 
     /// <summary>
-    /// The configured tab layout resolved against <paramref name="pluginEntries"/>. The callback runs once per
-    /// set of config entries; a callback that throws is reported once and resolves to no tabs.
+    /// The configured tab layout resolved against <paramref name="pluginEntries"/>. A successful result is kept
+    /// until the config entries change. A callback that throws is retried on the next build, is reported once per
+    /// set of config entries, and resolves to the last working layout (or no tabs).
     /// </summary>
     internal IReadOnlyList<ModSettingsTabDefinition> ResolveTabs(
         IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> entriesBySection,
@@ -170,8 +177,18 @@ internal sealed class ModSettingsProfile
         }
         catch (Exception ex)
         {
-            ReportError($"The mod settings tab configuration of '{PluginGuid}' failed; showing sections without tabs.", ex);
-            tabs = [];
+            if (!ReferenceEquals(configure, _configureTabs))
+                return _lastWorkingTabs ?? [];
+
+            if (_failedTabsEntries == null || !_failedTabsEntries.SetEquals(pluginEntries))
+            {
+                _failedTabsEntries = new HashSet<ConfigEntryBase>(pluginEntries);
+                ReportError(_lastWorkingTabs == null
+                    ? $"The mod settings tab configuration of '{PluginGuid}' failed; showing sections without tabs."
+                    : $"The mod settings tab configuration of '{PluginGuid}' failed; showing the last working tabs.", ex);
+            }
+
+            return _lastWorkingTabs ?? [];
         }
 
         // The callback may have replaced or cleared itself; only remember a result of the current callback.
@@ -179,6 +196,8 @@ internal sealed class ModSettingsProfile
         {
             _resolvedTabs = tabs;
             _resolvedTabsEntries = new HashSet<ConfigEntryBase>(pluginEntries);
+            _lastWorkingTabs = tabs;
+            _failedTabsEntries = null;
         }
 
         return tabs;
@@ -209,6 +228,7 @@ internal sealed class ModSettingsProfile
     {
         _resolvedTabs = null;
         _resolvedTabsEntries = null;
+        _failedTabsEntries = null;
     }
 
     private bool TryGetCustomization(ConfigEntryBase entry, out EntryCustomization customization)

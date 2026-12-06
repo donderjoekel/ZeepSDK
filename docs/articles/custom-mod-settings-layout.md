@@ -56,7 +56,7 @@ The build context gives your provider access to the plugin being drawn and its c
 | `EntriesBySection` | Config entries grouped by BepInEx section name |
 | `CreateDefaultDrawers()` | Builds the default drawer sequence, including any labels and per-entry callbacks you registered |
 | `CreateSectionDrawers(section)` | Builds drawers for a single BepInEx section |
-| `CreateFlatSectionDrawers(excludeTabbedSections)` | Builds flat section drawers, optionally omitting sections and entries placed in tabs (by `ConfigureModSettingsTabs` or by `CreateTabbedSectionsDrawer` on the same context) |
+| `CreateFlatSectionDrawers(excludeTabbedSections)` | Builds flat section drawers, optionally omitting sections and entries placed in tabs configured via `ConfigureModSettingsTabs` (not tabs from `CreateTabbedSectionsDrawer`) |
 | `CreateTabbedSectionsDrawer(configure)` | Builds a tabbed drawer from a `ModSettingsTabsBuilder` callback |
 
 `CreateDefaultDrawers()` automatically includes:
@@ -135,19 +135,29 @@ Call `ClearModSettingsTabs` to restore the default flat layout.
 Compose tabbed and flat content inside `RegisterModSettingsDrawers`:
 
 ```csharp
+string[] tabbedSections = { "General", "Combat", "Sound" };
+
 SettingsApi.RegisterModSettingsDrawers(this, context =>
 {
-    yield return context.CreateTabbedSectionsDrawer(tabs =>
+    var drawers = new List<IZeepSettingsDrawer>
     {
-        tabs.Tab("Gameplay", "General", "Combat");
-        tabs.Tab("Audio", "Sound");
-        tabs.Tab("About").Drawer(new HelpTextDrawer("Adjust these settings in the main menu."));
-    });
+        context.CreateTabbedSectionsDrawer(tabs =>
+        {
+            tabs.Tab("Gameplay", "General", "Combat");
+            tabs.Tab("Audio", "Sound");
+            tabs.Tab("About").Drawer(new HelpTextDrawer("Adjust these settings in the main menu."));
+        })
+    };
 
-    foreach (var drawer in context.CreateFlatSectionDrawers(excludeTabbedSections: true))
-        yield return drawer;
+    // Render the sections that are not in a tab below the tab bar.
+    foreach (string section in context.EntriesBySection.Keys.Except(tabbedSections))
+        drawers.AddRange(context.CreateSectionDrawers(section));
+
+    return drawers;
 });
 ```
+
+`CreateFlatSectionDrawers(excludeTabbedSections: true)` only leaves out sections placed by `ConfigureModSettingsTabs`, not those in a drawer from `CreateTabbedSectionsDrawer`, so skip those sections yourself as above.
 
 `CreateDefaultDrawers()` also honors tab configuration registered via `ConfigureModSettingsTabs`.
 

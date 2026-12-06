@@ -27,9 +27,6 @@ internal sealed class ModSettingsBuild
     private readonly HashSet<ConfigEntryBase> _pluginEntries = new();
     private TabPlacement _configured;
 
-    // Placed by CreateTabContents(configure); only CreateFlatSectionDrawers(excludeTabbed: true) leaves them out.
-    private readonly TabPlacement _composed = new();
-
     private sealed class TabPlacement
     {
         public readonly HashSet<string> Sections = new(StringComparer.Ordinal);
@@ -82,7 +79,7 @@ internal sealed class ModSettingsBuild
         if (configured.Tabs.Count > 0)
             drawers.Add(_kit.Tabs(CreateTabContents(configured)));
 
-        AppendFlatSections(drawers, configured, composed: null);
+        AppendFlatSections(drawers, configured);
         return drawers;
     }
 
@@ -102,16 +99,13 @@ internal sealed class ModSettingsBuild
     /// Every section as a flat list.
     /// </summary>
     /// <param name="excludeTabbed">
-    /// Leave out sections and entries placed in the configured tabs, or in tabs created through
-    /// <see cref="CreateTabContents(Action{ModSettingsTabsBuilder})"/> on this build.
+    /// Leave out sections and entries placed in the configured tabs. Tabs created through
+    /// <see cref="CreateTabContents(Action{ModSettingsTabsBuilder})"/> are not taken into account.
     /// </param>
     public IReadOnlyList<IZeepSettingsDrawer> CreateFlatSectionDrawers(bool excludeTabbed)
     {
         var drawers = new List<IZeepSettingsDrawer>();
-        if (excludeTabbed)
-            AppendFlatSections(drawers, ResolveConfiguredTabs(), _composed);
-        else
-            AppendFlatSections(drawers, configured: null, composed: null);
+        AppendFlatSections(drawers, excludeTabbed ? ResolveConfiguredTabs() : null);
 
         return drawers;
     }
@@ -129,7 +123,6 @@ internal sealed class ModSettingsBuild
 
         var placement = new TabPlacement { Tabs = builder.Build() };
         placement.Add(placement.Tabs);
-        _composed.Add(placement.Tabs);
         return CreateTabContents(placement);
     }
 
@@ -143,27 +136,14 @@ internal sealed class ModSettingsBuild
         return _configured;
     }
 
-    private void AppendFlatSections(List<IZeepSettingsDrawer> drawers, TabPlacement configured, TabPlacement composed)
+    private void AppendFlatSections(List<IZeepSettingsDrawer> drawers, TabPlacement excluded)
     {
-        HashSet<ConfigEntryBase> excludedEntries = null;
-        if (configured != null || composed != null)
-        {
-            excludedEntries = new HashSet<ConfigEntryBase>();
-            if (configured != null)
-                excludedEntries.UnionWith(configured.Entries);
-            if (composed != null)
-                excludedEntries.UnionWith(composed.Entries);
-        }
-
         foreach ((string section, IReadOnlyList<ConfigEntryBase> entries) in EntriesBySection)
         {
-            if ((configured != null && configured.Sections.Contains(section)) ||
-                (composed != null && composed.Sections.Contains(section)))
-            {
+            if (excluded != null && excluded.Sections.Contains(section))
                 continue;
-            }
 
-            AppendSection(drawers, section, entries, excludedEntries);
+            AppendSection(drawers, section, entries, excluded?.Entries);
         }
     }
 

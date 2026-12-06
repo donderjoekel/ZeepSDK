@@ -97,7 +97,7 @@ public static class SettingsApi
     /// <paramref name="configure"/> is stored and runs when the mod's settings are first shown, and again only when
     /// the mod's config entries have changed since, so it may be called from <c>Awake</c> and may reference sections
     /// and entries that are bound later.
-    /// If it throws, the sections are shown without tabs.
+    /// If it throws, the previous working tab layout (or none) is shown and it is retried the next time.
     /// </remarks>
     /// <param name="plugin">The mod plugin instance to configure tabs for.</param>
     /// <param name="configure">Builds the tab layout.</param>
@@ -119,7 +119,7 @@ public static class SettingsApi
     /// <paramref name="configure"/> is stored and runs when the mod's settings are first shown, and again only when
     /// the mod's config entries have changed since, so it may be called from <c>Awake</c> and may reference sections
     /// and entries that are bound later.
-    /// If it throws, the sections are shown without tabs.
+    /// If it throws, the previous working tab layout (or none) is shown and it is retried the next time.
     /// </remarks>
     /// <param name="pluginGuid">The BepInEx GUID of the mod to configure tabs for.</param>
     /// <param name="configure">Builds the tab layout.</param>
