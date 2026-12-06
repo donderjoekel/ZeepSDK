@@ -73,14 +73,19 @@ internal sealed class LevelHasher
         if (csvZeepLevel == null)
             return new ParsedLevel(null, v15Data, null);
 
-        return new ParsedLevel(source.IsAdventure ? source.Uid : csvZeepLevel.CalculateHash(), v15Data, csvZeepLevel);
+        if (source.IsAdventure)
+            return new ParsedLevel(source.Uid, v15Data, csvZeepLevel);
+
+        // Keep the canonical bytes: the V2 hash of this same parse digests exactly the same input.
+        byte[] canonicalBytes = CsvZeepLevel.CanonicalBytes(csvZeepLevel);
+        return new ParsedLevel(CsvZeepLevel.Sha1Hex(canonicalBytes), v15Data, csvZeepLevel, canonicalBytes);
     }
 
     private static LevelHashV2 HashV2(LevelSource source, ParsedLevel parsed)
     {
         // Old (non-adventure) levels: the zeepHash was computed from this very parse.
         if (!source.UseLevelV15Data && !source.IsAdventure)
-            return new LevelHashV2 { Hash = parsed.CsvLevel.CalculateXxHash(), ZeepHash = parsed.ZeepHash };
+            return new LevelHashV2 { Hash = CsvXxHash(parsed), ZeepHash = parsed.ZeepHash };
 
         // Adventure levels always take V2 from V15 data; for old adventure levels that is a separate read.
         bool reuse = source.UseLevelV15Data;
@@ -91,8 +96,17 @@ internal sealed class LevelHasher
         if (IsJson(v15Data))
             return new LevelHashV2 { Hash = LevelHashV2Calculator.CalculateJsonXxHash(v15Data), ZeepHash = parsed.ZeepHash };
 
-        CsvZeepLevel csvZeepLevel = reuse ? parsed.CsvLevel : ParseCsv(v15Data);
-        return new LevelHashV2 { Hash = csvZeepLevel?.CalculateXxHash(), ZeepHash = parsed.ZeepHash };
+        if (reuse)
+            return new LevelHashV2 { Hash = CsvXxHash(parsed), ZeepHash = parsed.ZeepHash };
+
+        return new LevelHashV2 { Hash = ParseCsv(v15Data)?.CalculateXxHash(), ZeepHash = parsed.ZeepHash };
+    }
+
+    private static string CsvXxHash(ParsedLevel parsed)
+    {
+        return parsed.CanonicalCsvBytes != null
+            ? CsvZeepLevel.XxHashHex(parsed.CanonicalCsvBytes)
+            : parsed.CsvLevel.CalculateXxHash();
     }
 
     private static bool IsJson(string levelData)
@@ -113,5 +127,9 @@ internal sealed class LevelHasher
         return lines == null ? null : CsvZeepLevelParser.Parse(lines);
     }
 
-    private readonly record struct ParsedLevel(string ZeepHash, string V15Data, CsvZeepLevel CsvLevel);
+    private readonly record struct ParsedLevel(
+        string ZeepHash,
+        string V15Data,
+        CsvZeepLevel CsvLevel,
+        byte[] CanonicalCsvBytes = null);
 }

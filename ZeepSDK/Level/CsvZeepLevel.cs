@@ -55,8 +55,7 @@ internal class CsvZeepLevel
             return null;
         }
 
-        byte[] hash = SHA1.Create().ComputeHash(Encoding.UTF8.GetBytes(CanonicalContent(zeepLevel)));
-        return ToUpperHex(hash);
+        return Sha1Hex(CanonicalBytes(zeepLevel));
     }
 
     internal static string XxHash(CsvZeepLevel zeepLevel)
@@ -67,8 +66,26 @@ internal class CsvZeepLevel
             return null;
         }
 
-        byte[] hash = XxHash128Reflection.Hash(Encoding.UTF8.GetBytes(CanonicalContent(zeepLevel)));
-        return ToUpperHex(hash);
+        return XxHashHex(CanonicalBytes(zeepLevel));
+    }
+
+    /// <summary>
+    /// The UTF-8 encoded <see cref="CanonicalContent"/>: the exact input of both <see cref="Hash"/> and
+    /// <see cref="XxHash"/>, so callers needing both digests can build it once.
+    /// </summary>
+    internal static byte[] CanonicalBytes(CsvZeepLevel zeepLevel)
+    {
+        return Encoding.UTF8.GetBytes(CanonicalContent(zeepLevel));
+    }
+
+    internal static string Sha1Hex(byte[] canonicalBytes)
+    {
+        return ToUpperHex(SHA1.Create().ComputeHash(canonicalBytes));
+    }
+
+    internal static string XxHashHex(byte[] canonicalBytes)
+    {
+        return ToUpperHex(XxHash128Reflection.Hash(canonicalBytes));
     }
 
     internal static string CanonicalContent(CsvZeepLevel zeepLevel)
