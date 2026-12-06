@@ -15,6 +15,11 @@ namespace ZeepSDK.Tests.Oracle;
  * member names. Tests compare LevelHasher against this oracle so hash
  * compatibility is proven rather than assumed. Do not "fix" this file: it is
  * the reference for what persisted hashes look like.
+ *
+ * The canonical JSON XXH128 (LevelHashV2Calculator.CalculateJsonXxHash) and the
+ * CSV parser/hashes are shared with production rather than copied; the golden
+ * vectors in LegacyHashCompatibilityTests and the concrete expectations in
+ * LevelHashingCharacterizationTests pin those.
  */
 internal static class LevelHashingOracle
 {

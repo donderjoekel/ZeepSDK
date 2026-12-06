@@ -171,7 +171,8 @@ public class LevelHasherTests
         string[] v15Data =
         {
             null, "", "null", "garbage", "{}", "{not json", @"{""level"":null}",
-            @"{""level"":{""zeepHash"":""abc""}}", MinimalJson, MinimalJson.Replace("json-zeep-hash", ""),
+            @"{""level"":{""zeepHash"":""abc""}}", @"{""level"":null,""blox"":[]}", @"{""level"":""x"",""blox"":[]}",
+            @"{""level"":{""zeepHash"":5},""blox"":[]}", MinimalJson, MinimalJson.Replace("json-zeep-hash", ""),
             File.ReadAllText(json.Path), csv.LfText, csv.CrLfText, " " + MinimalJson
         };
         string[][] oldData = { null, Array.Empty<string>(), new[] { "garbage" }, csv.Lines };

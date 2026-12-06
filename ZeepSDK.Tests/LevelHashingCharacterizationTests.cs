@@ -192,6 +192,16 @@ public class LevelHashingCharacterizationTests
     }
 
     [Fact]
+    public void AdventureJsonWithNullLevelHasNoV2()
+    {
+        // Canonical JSON hashing also reads level.zeepHash, which throws on a JSON null level.
+        LevelScriptableObject level = V15Level(@"{""level"":null,""blox"":[]}", adventure: true);
+
+        Assert.Equal(Uid, LevelHashingOracle.GetLevelHash(level));
+        Assert.Null(LevelHashingOracle.GetLevelHashV2(level));
+    }
+
+    [Fact]
     public void JsonWithEmptyZeepHashHasNoV2()
     {
         LevelScriptableObject level = V15Level(MinimalJson.Replace("json-zeep-hash", ""));
