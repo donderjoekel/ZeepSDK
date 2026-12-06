@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx;
@@ -22,6 +22,7 @@ using ZeepSDK.PhotoMode;
 using ZeepSDK.Racing;
 using ZeepSDK.Scripting;
 using ZeepSDK.Settings;
+using ZeepSDK.Soap;
 using ZeepSDK.Storage;
 using ZeepSDK.UI;
 
@@ -76,6 +77,7 @@ namespace ZeepSDK
             ScriptingApi.Initialize();
             ControlsApi.Initialize();
             SettingsApi.Initialize();
+            SoapApi.Initialize();
 
             // Plugin startup logic
             Logger.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} is loaded!");
@@ -86,6 +88,7 @@ namespace ZeepSDK
             SettingsApi.Shutdown();
             ControlsApi.Shutdown();
             ScriptingApi.Shutdown();
+            SoapApi.Shutdown();
             CrashlyticsApi.Shutdown();
             UIApi.Shutdown();
             PhotoModeApi.Shutdown();
