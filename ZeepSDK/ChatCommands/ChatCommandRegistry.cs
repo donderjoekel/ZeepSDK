@@ -104,28 +104,40 @@ public static class ChatCommandRegistry
     /// and revokes its outstanding registrations. Does nothing for unknown or null commands.
     /// </summary>
     /// <param name="chatCommand">The command to unregister.</param>
-    internal static void Unregister(IChatCommand chatCommand)
+    /// <param name="sameInstanceOnly">
+    /// True for registration handles: only entries that are this exact instance are removed. False for the legacy
+    /// <c>Unregister*</c> methods, which fall back to the first entry equal to the command.
+    /// </param>
+    internal static void Unregister(IChatCommand chatCommand, bool sameInstanceOnly = false)
     {
         if (chatCommand == null)
             return;
 
-        // Resolve every entry before changing anything, so a throwing plugin Equals cannot leave a half-removed command.
-        int localIndex = chatCommand is ILocalChatCommand local ? IndexOfCommand(localChatCommands, local) : -1;
-        int remoteIndex = chatCommand is IRemoteChatCommand remote ? IndexOfCommand(remoteChatCommands, remote) : -1;
+        // Resolve everything before changing anything, so plugin code that throws (Equals, alias Target getters)
+        // cannot leave a half-removed command behind a stale snapshot.
+        int localIndex = chatCommand is ILocalChatCommand local
+            ? IndexOfCommand(localChatCommands, local, sameInstanceOnly)
+            : -1;
+        int remoteIndex = chatCommand is IRemoteChatCommand remote
+            ? IndexOfCommand(remoteChatCommands, remote, sameInstanceOnly)
+            : -1;
         IChatCommand removedLocal = localIndex >= 0 ? localChatCommands[localIndex] : null;
         IChatCommand removedRemote = remoteIndex >= 0 ? remoteChatCommands[remoteIndex] : null;
 
+        // Only commands with a local scope can have aliases; remote-only removal never inspects them.
+        List<int> localIndices = chatCommand is ILocalChatCommand
+            ? FindAliasIndices(chatCommand, removedLocal)
+            : new List<int>();
         if (localIndex >= 0)
-            localChatCommands.RemoveAt(localIndex);
+            localIndices.Add(localIndex);
+
+        localIndices.Sort();
+        for (int i = localIndices.Count - 1; i >= 0; i--)
+            localChatCommands.RemoveAt(localIndices[i]);
         if (remoteIndex >= 0)
             remoteChatCommands.RemoveAt(remoteIndex);
 
-        bool changed = localIndex >= 0 || remoteIndex >= 0;
-        changed |= localChatCommands.RemoveAll(entry =>
-            entry is ILocalChatCommandAlias alias &&
-            (ReferenceEquals(alias.Target, chatCommand) || ReferenceEquals(alias.Target, removedLocal))) > 0;
-
-        if (changed)
+        if (localIndices.Count > 0 || remoteIndex >= 0)
             RefreshSnapshots();
 
         Revoke(chatCommand);
@@ -135,13 +147,43 @@ public static class ChatCommandRegistry
 
     /// <summary>
     /// Finds the registered entry for <paramref name="command"/>: the same instance if it is registered, otherwise
-    /// the first entry equal to it (the behaviour of <see cref="List{T}.Remove"/> that legacy unregistration had).
+    /// (unless <paramref name="sameInstanceOnly"/>) the first entry equal to it, the behaviour of
+    /// <see cref="List{T}.Remove"/> that legacy unregistration had.
     /// </summary>
-    private static int IndexOfCommand<TCommand>(List<TCommand> commands, TCommand command)
+    private static int IndexOfCommand<TCommand>(List<TCommand> commands, TCommand command, bool sameInstanceOnly)
         where TCommand : class
     {
         int index = commands.FindIndex(entry => ReferenceEquals(entry, command));
-        return index >= 0 ? index : commands.IndexOf(command);
+        return index >= 0 || sameInstanceOnly ? index : commands.IndexOf(command);
+    }
+
+    /// <summary>
+    /// Finds the alias entries that target <paramref name="command"/> or <paramref name="registered"/>.
+    /// An alias whose <see cref="ILocalChatCommandAlias.Target"/> throws is treated as unrelated.
+    /// </summary>
+    private static List<int> FindAliasIndices(IChatCommand command, IChatCommand registered)
+    {
+        List<int> indices = new();
+        for (int i = 0; i < localChatCommands.Count; i++)
+        {
+            if (localChatCommands[i] is not ILocalChatCommandAlias alias)
+                continue;
+
+            ILocalChatCommand target;
+            try
+            {
+                target = alias.Target;
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            if (ReferenceEquals(target, command) || (registered != null && ReferenceEquals(target, registered)))
+                indices.Add(i);
+        }
+
+        return indices;
     }
 
     private static void Revoke(IChatCommand chatCommand)

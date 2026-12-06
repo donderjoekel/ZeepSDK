@@ -25,6 +25,6 @@ internal sealed class ChatCommandRegistration : IChatCommandRegistration
     public void Dispose()
     {
         if (IsRegistered)
-            ChatCommandRegistry.Unregister(command);
+            ChatCommandRegistry.Unregister(command, sameInstanceOnly: true);
     }
 }

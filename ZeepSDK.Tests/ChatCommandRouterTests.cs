@@ -379,6 +379,64 @@ public class ChatCommandRouterTests
         }
     }
 
+    [Fact]
+    public void PluginAliasWhoseTargetThrowsStillRoutesToTheAliasEntry()
+    {
+        ThrowingTargetAlias alias = new("!", "brokenalias" + Guid.NewGuid().ToString("N"));
+        using IChatCommandRegistration registration = ChatCommandRegistry.RegisterLocalChatCommand(alias);
+
+        AssertRoutesLocal(alias.Prefix + alias.Command + " now", alias, "now");
+    }
+
+    [Fact]
+    public void RemoteTeardownDoesNotReadLocalAliasTargets()
+    {
+        ThrowingTargetAlias alias = new("!", "unrelated" + Guid.NewGuid().ToString("N"));
+        using IChatCommandRegistration aliasRegistration = ChatCommandRegistry.RegisterLocalChatCommand(alias);
+        TestRemoteCommand remote = new("!", "teardown" + Guid.NewGuid().ToString("N"));
+        IChatCommandRegistration registration = ChatCommandRegistry.RegisterRemoteChatCommand(remote);
+
+        registration.Dispose();
+
+        Assert.False(registration.IsRegistered);
+        Assert.False(ChatCommandRouter.TryRouteRemote(remote.Prefix + remote.Command, out _, out _));
+    }
+
+    [Fact]
+    public void LocalTeardownSkipsAliasesWhoseTargetThrows()
+    {
+        ThrowingTargetAlias alias = new("!", "unrelated" + Guid.NewGuid().ToString("N"));
+        using IChatCommandRegistration aliasRegistration = ChatCommandRegistry.RegisterLocalChatCommand(alias);
+        TestLocalCommand local = new("!", "teardown" + Guid.NewGuid().ToString("N"));
+        IChatCommandRegistration registration = ChatCommandRegistry.RegisterLocalChatCommand(local);
+        string shortcut = "td" + Guid.NewGuid().ToString("N");
+        Assert.True(ChatCommandRegistry.TryRegisterAlias(local, shortcut, out string error), error);
+
+        registration.Dispose();
+
+        Assert.False(registration.IsRegistered);
+        Assert.False(ChatCommandRouter.TryRouteLocal(local.Prefix + local.Command, out _, out _));
+        Assert.False(ChatCommandRouter.TryRouteLocal(local.Prefix + shortcut, out _, out _));
+        Assert.Contains(alias, ChatCommandRegistry.LocalChatCommands, ReferenceEqualityComparer.Instance);
+    }
+
+    [Fact]
+    public void DisposingASingleScopeHandleKeepsAnEqualCommandInTheOtherScope()
+    {
+        string owner = Guid.NewGuid().ToString("N");
+        EqualMixedCommand localOnly = new("!", "dual" + owner, owner);
+        EqualMixedCommand remoteOnly = new("!", "dual" + owner, owner);
+        IChatCommandRegistration localRegistration = ChatCommandRegistry.RegisterLocalChatCommand(localOnly);
+        using IChatCommandRegistration remoteRegistration = ChatCommandRegistry.RegisterRemoteChatCommand(remoteOnly);
+
+        localRegistration.Dispose();
+
+        Assert.False(localRegistration.IsRegistered);
+        Assert.True(remoteRegistration.IsRegistered);
+        Assert.False(ChatCommandRouter.TryRouteLocal("!dual" + owner, out _, out _));
+        AssertRoutesRemote("!dual" + owner, remoteOnly, string.Empty);
+    }
+
     private static void AssertRoutesLocal(string message, IChatCommand expected, string expectedArguments)
     {
         Assert.True(ChatCommandRouter.TryRouteLocal(message, out ILocalChatCommand command, out string arguments),
@@ -482,5 +540,26 @@ public class ChatCommandRouterTests
         public string Command { get; } = command;
         public string Description => "description";
         public void Handle(ulong playerId, string arguments) { }
+    }
+
+    private sealed class ThrowingTargetAlias(string prefix, string command) : ILocalChatCommandAlias
+    {
+        public ILocalChatCommand Target => throw new InvalidOperationException("Target failed");
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) { }
+    }
+
+    private sealed class EqualMixedCommand(string prefix, string command, string owner) : IMixedChatCommand
+    {
+        public string Owner { get; } = owner;
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) { }
+        public void Handle(ulong playerId, string arguments) { }
+        public override bool Equals(object obj) => obj is EqualMixedCommand other && other.Owner == Owner;
+        public override int GetHashCode() => Owner.GetHashCode();
     }
 }

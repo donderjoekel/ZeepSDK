@@ -34,14 +34,17 @@ internal static class ChatCommandRouter
     private const int MaximumCommandTextLength = 64;
 
     /// <summary>
-    /// Resolves a message typed by the local player. Aliases resolve to their primary command.
+    /// Resolves a message typed by the local player. Aliases created by the SDK resolve to their primary command.
+    /// A plugin's own <see cref="ILocalChatCommandAlias"/> entry is returned as is and handles the message itself,
+    /// so its <see cref="ILocalChatCommandAlias.Target"/> getter is never read while routing.
     /// </summary>
     internal static bool TryRouteLocal(string message, out ILocalChatCommand command, out string arguments)
     {
         if (!TrySelect(Normalize(message), ChatCommandRegistry.LocalChatCommands, out command, out arguments))
             return false;
 
-        command = ChatCommandRegistry.ResolvePrimaryCommand(command);
+        if (command is LocalChatCommandAlias alias)
+            command = alias.Target;
         return true;
     }
 
