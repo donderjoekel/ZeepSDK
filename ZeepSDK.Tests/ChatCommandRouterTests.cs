@@ -335,7 +335,7 @@ public class ChatCommandRouterTests
         IChatCommandRegistration registration = ChatCommandRegistry.RegisterLocalChatCommand(registered);
         Assert.True(ChatCommandRegistry.TryRegisterAlias(registered, "l" + owner, out string error), error);
 
-        ChatCommandRegistry.Unregister(lookalike);
+        ChatCommandRegistry.Unregister(lookalike, ChatCommandRegistry.EqualityFallback.Local);
 
         Assert.False(registration.IsRegistered);
         Assert.DoesNotContain(registered, ChatCommandRegistry.LocalChatCommands, ReferenceEqualityComparer.Instance);
@@ -435,6 +435,112 @@ public class ChatCommandRouterTests
         Assert.True(remoteRegistration.IsRegistered);
         Assert.False(ChatCommandRouter.TryRouteLocal("!dual" + owner, out _, out _));
         AssertRoutesRemote("!dual" + owner, remoteOnly, string.Empty);
+    }
+
+    [Fact]
+    public void DisposingASelfTargetingAliasOnlyRemovesThatAlias()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        SelfTargetingAlias alias = new("!", "self" + id);
+        TestLocalCommand next = new("!", "next" + id);
+        IChatCommandRegistration aliasRegistration = ChatCommandRegistry.RegisterLocalChatCommand(alias);
+        using IChatCommandRegistration nextRegistration = ChatCommandRegistry.RegisterLocalChatCommand(next);
+
+        aliasRegistration.Dispose();
+
+        Assert.False(aliasRegistration.IsRegistered);
+        Assert.True(nextRegistration.IsRegistered);
+        Assert.False(ChatCommandRouter.TryRouteLocal("!self" + id, out _, out _));
+        AssertRoutesLocal("!next" + id, next, string.Empty);
+    }
+
+    [Fact]
+    public void RemovingAPrimaryCommandRevokesItsPluginAliasHandles()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        TestLocalCommand primary = new("!", "primary" + id);
+        IChatCommandRegistration primaryRegistration = ChatCommandRegistry.RegisterLocalChatCommand(primary);
+        PluginAlias alias = new(primary, "pa" + id);
+        IChatCommandRegistration aliasRegistration = ChatCommandRegistry.RegisterLocalChatCommand(alias);
+
+        primaryRegistration.Dispose();
+
+        Assert.False(aliasRegistration.IsRegistered);
+        Assert.DoesNotContain(alias, ChatCommandRegistry.LocalChatCommands, ReferenceEqualityComparer.Instance);
+    }
+
+    [Fact]
+    public void ExplicitAliasRemovalRevokesItsHandleSoItCannotRemoveALaterRegistration()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        TestLocalCommand primary = new("!", "aliased" + id);
+        using IChatCommandRegistration primaryRegistration = ChatCommandRegistry.RegisterLocalChatCommand(primary);
+        PluginAlias alias = new(primary, "ea" + id);
+        IChatCommandRegistration stale = ChatCommandRegistry.RegisterLocalChatCommand(alias);
+
+        Assert.True(ChatCommandRegistry.UnregisterAlias(primary, alias.Command));
+        Assert.False(stale.IsRegistered);
+
+        using IChatCommandRegistration current = ChatCommandRegistry.RegisterLocalChatCommand(alias);
+        stale.Dispose();
+
+        Assert.True(current.IsRegistered);
+        Assert.Contains(alias, ChatCommandRegistry.LocalChatCommands, ReferenceEqualityComparer.Instance);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DisposingEitherEqualCrossScopeCommandKeepsTheOther(bool disposeRemote)
+    {
+        string owner = Guid.NewGuid().ToString("N");
+        EqualMixedCommand local = new("!", "cross" + owner, owner);
+        EqualMixedCommand remote = new("!", "cross" + owner, owner);
+        IChatCommandRegistration localRegistration = ChatCommandRegistry.RegisterLocalChatCommand(local);
+        IChatCommandRegistration remoteRegistration = ChatCommandRegistry.RegisterRemoteChatCommand(remote);
+
+        try
+        {
+            (disposeRemote ? remoteRegistration : localRegistration).Dispose();
+
+            Assert.Equal(disposeRemote, localRegistration.IsRegistered);
+            Assert.Equal(!disposeRemote, remoteRegistration.IsRegistered);
+            Assert.Equal(disposeRemote, ChatCommandRouter.TryRouteLocal("!cross" + owner, out _, out _));
+            Assert.Equal(!disposeRemote, ChatCommandRouter.TryRouteRemote("!cross" + owner, out _, out _));
+        }
+        finally
+        {
+            localRegistration.Dispose();
+            remoteRegistration.Dispose();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyUnregisterOnlyFallsBackToEqualityInTheNamedScope(bool unregisterRemote)
+    {
+        string owner = Guid.NewGuid().ToString("N");
+        EqualMixedCommand local = new("!", "legacyx" + owner, owner);
+        EqualMixedCommand remote = new("!", "legacyx" + owner, owner);
+        IChatCommandRegistration localRegistration = ChatCommandRegistry.RegisterLocalChatCommand(local);
+        IChatCommandRegistration remoteRegistration = ChatCommandRegistry.RegisterRemoteChatCommand(remote);
+
+        try
+        {
+            if (unregisterRemote)
+                ChatCommandRegistry.Unregister(remote, ChatCommandRegistry.EqualityFallback.Remote);
+            else
+                ChatCommandRegistry.Unregister(local, ChatCommandRegistry.EqualityFallback.Local);
+
+            Assert.Equal(unregisterRemote, localRegistration.IsRegistered);
+            Assert.Equal(!unregisterRemote, remoteRegistration.IsRegistered);
+        }
+        finally
+        {
+            localRegistration.Dispose();
+            remoteRegistration.Dispose();
+        }
     }
 
     private static void AssertRoutesLocal(string message, IChatCommand expected, string expectedArguments)
@@ -561,5 +667,23 @@ public class ChatCommandRouterTests
         public void Handle(ulong playerId, string arguments) { }
         public override bool Equals(object obj) => obj is EqualMixedCommand other && other.Owner == Owner;
         public override int GetHashCode() => Owner.GetHashCode();
+    }
+
+    private sealed class SelfTargetingAlias(string prefix, string command) : ILocalChatCommandAlias
+    {
+        public ILocalChatCommand Target => this;
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) { }
+    }
+
+    private sealed class PluginAlias(ILocalChatCommand target, string command) : ILocalChatCommandAlias
+    {
+        public ILocalChatCommand Target { get; } = target;
+        public string Prefix => Target.Prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) => Target.Handle(arguments);
     }
 }

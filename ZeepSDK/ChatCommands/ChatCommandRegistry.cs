@@ -100,15 +100,36 @@ public static class ChatCommandRegistry
     }
 
     /// <summary>
+    /// The scopes in which <see cref="Unregister"/> may fall back to an entry that is equal to, but not the same
+    /// instance as, the command being unregistered.
+    /// </summary>
+    [Flags]
+    internal enum EqualityFallback
+    {
+        /// <summary>Only the exact instance is removed. Used by registration handles.</summary>
+        None = 0,
+
+        /// <summary>Legacy <c>UnregisterLocalChatCommand</c>: equal entries in the local scope.</summary>
+        Local = 1,
+
+        /// <summary>Legacy <c>UnregisterRemoteChatCommand</c>: equal entries in the remote scope.</summary>
+        Remote = 2,
+
+        /// <summary>Legacy <c>UnregisterMixedChatCommand</c>: equal entries in both scopes.</summary>
+        Both = Local | Remote,
+    }
+
+    /// <summary>
     /// Removes a command from every scope it is registered in, together with its aliases,
-    /// and revokes its outstanding registrations. Does nothing for unknown or null commands.
+    /// and revokes the registrations of every removed entry. Does nothing for unknown or null commands.
     /// </summary>
     /// <param name="chatCommand">The command to unregister.</param>
-    /// <param name="sameInstanceOnly">
-    /// True for registration handles: only entries that are this exact instance are removed. False for the legacy
-    /// <c>Unregister*</c> methods, which fall back to the first entry equal to the command.
+    /// <param name="fallback">
+    /// The scopes in which an equal entry is removed when the exact instance is not registered there, as
+    /// <see cref="List{T}.Remove"/> did for the legacy <c>Unregister*</c> methods. Handles pass
+    /// <see cref="EqualityFallback.None"/>.
     /// </param>
-    internal static void Unregister(IChatCommand chatCommand, bool sameInstanceOnly = false)
+    internal static void Unregister(IChatCommand chatCommand, EqualityFallback fallback = EqualityFallback.None)
     {
         if (chatCommand == null)
             return;
@@ -116,54 +137,59 @@ public static class ChatCommandRegistry
         // Resolve everything before changing anything, so plugin code that throws (Equals, alias Target getters)
         // cannot leave a half-removed command behind a stale snapshot.
         int localIndex = chatCommand is ILocalChatCommand local
-            ? IndexOfCommand(localChatCommands, local, sameInstanceOnly)
+            ? IndexOfCommand(localChatCommands, local, (fallback & EqualityFallback.Local) != 0)
             : -1;
         int remoteIndex = chatCommand is IRemoteChatCommand remote
-            ? IndexOfCommand(remoteChatCommands, remote, sameInstanceOnly)
+            ? IndexOfCommand(remoteChatCommands, remote, (fallback & EqualityFallback.Remote) != 0)
             : -1;
         IChatCommand removedLocal = localIndex >= 0 ? localChatCommands[localIndex] : null;
         IChatCommand removedRemote = remoteIndex >= 0 ? remoteChatCommands[remoteIndex] : null;
 
         // Only commands with a local scope can have aliases; remote-only removal never inspects them.
-        List<int> localIndices = chatCommand is ILocalChatCommand
+        SortedSet<int> localIndices = chatCommand is ILocalChatCommand
             ? FindAliasIndices(chatCommand, removedLocal)
-            : new List<int>();
+            : new SortedSet<int>();
         if (localIndex >= 0)
             localIndices.Add(localIndex);
 
-        localIndices.Sort();
-        for (int i = localIndices.Count - 1; i >= 0; i--)
-            localChatCommands.RemoveAt(localIndices[i]);
-        if (remoteIndex >= 0)
-            remoteChatCommands.RemoveAt(remoteIndex);
+        List<IChatCommand> removed = new();
+        foreach (int index in localIndices.Reverse())
+        {
+            removed.Add(localChatCommands[index]);
+            localChatCommands.RemoveAt(index);
+        }
 
-        if (localIndices.Count > 0 || remoteIndex >= 0)
+        if (remoteIndex >= 0)
+        {
+            removed.Add(removedRemote);
+            remoteChatCommands.RemoveAt(remoteIndex);
+        }
+
+        if (removed.Count > 0)
             RefreshSnapshots();
 
-        Revoke(chatCommand);
-        Revoke(removedLocal);
-        Revoke(removedRemote);
+        foreach (IChatCommand entry in removed)
+            Revoke(entry);
     }
 
     /// <summary>
-    /// Finds the registered entry for <paramref name="command"/>: the same instance if it is registered, otherwise
-    /// (unless <paramref name="sameInstanceOnly"/>) the first entry equal to it, the behaviour of
-    /// <see cref="List{T}.Remove"/> that legacy unregistration had.
+    /// Finds the registered entry for <paramref name="command"/>: the same instance if it is registered, otherwise,
+    /// when <paramref name="equalityFallback"/> is set, the first entry equal to it.
     /// </summary>
-    private static int IndexOfCommand<TCommand>(List<TCommand> commands, TCommand command, bool sameInstanceOnly)
+    private static int IndexOfCommand<TCommand>(List<TCommand> commands, TCommand command, bool equalityFallback)
         where TCommand : class
     {
         int index = commands.FindIndex(entry => ReferenceEquals(entry, command));
-        return index >= 0 || sameInstanceOnly ? index : commands.IndexOf(command);
+        return index >= 0 || !equalityFallback ? index : commands.IndexOf(command);
     }
 
     /// <summary>
     /// Finds the alias entries that target <paramref name="command"/> or <paramref name="registered"/>.
     /// An alias whose <see cref="ILocalChatCommandAlias.Target"/> throws is treated as unrelated.
     /// </summary>
-    private static List<int> FindAliasIndices(IChatCommand command, IChatCommand registered)
+    private static SortedSet<int> FindAliasIndices(IChatCommand command, IChatCommand registered)
     {
-        List<int> indices = new();
+        SortedSet<int> indices = new();
         for (int i = 0; i < localChatCommands.Count; i++)
         {
             if (localChatCommands[i] is not ILocalChatCommandAlias alias)
@@ -263,6 +289,7 @@ public static class ChatCommandRegistry
             {
                 localChatCommands.RemoveAt(i);
                 RefreshSnapshots();
+                Revoke(entry);
                 return true;
             }
         }

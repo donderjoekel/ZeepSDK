@@ -172,7 +172,7 @@ public static class ChatCommandApi
     /// </summary>
     /// <param name="command">The command to unregister</param>
     public static void UnregisterLocalChatCommand(ILocalChatCommand command)
-        => Unregister(command, nameof(UnregisterLocalChatCommand));
+        => Unregister(command, ChatCommandRegistry.EqualityFallback.Local, nameof(UnregisterLocalChatCommand));
 
     /// <summary>
     /// Unregisters a remote chat command.
@@ -180,14 +180,14 @@ public static class ChatCommandApi
     /// </summary>
     /// <param name="command">The command to unregister</param>
     public static void UnregisterRemoteChatCommand(IRemoteChatCommand command)
-        => Unregister(command, nameof(UnregisterRemoteChatCommand));
+        => Unregister(command, ChatCommandRegistry.EqualityFallback.Remote, nameof(UnregisterRemoteChatCommand));
 
     /// <summary>
     /// Unregisters a mixed chat command and any local aliases registered for it.
     /// </summary>
     /// <param name="command">The command to unregister</param>
     public static void UnregisterMixedChatCommand(IMixedChatCommand command)
-        => Unregister(command, nameof(UnregisterMixedChatCommand));
+        => Unregister(command, ChatCommandRegistry.EqualityFallback.Both, nameof(UnregisterMixedChatCommand));
 
     /// <summary>
     /// Registers an alias for an existing local chat command.
@@ -441,11 +441,14 @@ public static class ChatCommandApi
         }
     }
 
-    private static void Unregister(IChatCommand command, string operation)
+    private static void Unregister(
+        IChatCommand command,
+        ChatCommandRegistry.EqualityFallback fallback,
+        string operation)
     {
         try
         {
-            ChatCommandRegistry.Unregister(command);
+            ChatCommandRegistry.Unregister(command, fallback);
         }
         catch (Exception e)
         {
