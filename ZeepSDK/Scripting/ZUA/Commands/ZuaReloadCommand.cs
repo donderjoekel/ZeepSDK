@@ -17,8 +17,6 @@ internal class ZuaReloadCommand : ILocalChatCommand
             return;
         }
 
-        string args = arguments.Trim();
-        ScriptingApi.UnloadLuaByName(args);
-        ScriptingApi.LoadLuaByName(args);
+        ScriptingApi.ReloadLuaByName(arguments.Trim());
     }
 }
