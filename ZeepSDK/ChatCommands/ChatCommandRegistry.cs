@@ -15,6 +15,7 @@ public static class ChatCommandRegistry
     private static readonly List<IRemoteChatCommand> remoteChatCommands = new();
     private static IReadOnlyList<ILocalChatCommand> localSnapshot = Array.Empty<ILocalChatCommand>();
     private static IReadOnlyList<IRemoteChatCommand> remoteSnapshot = Array.Empty<IRemoteChatCommand>();
+    private static readonly Dictionary<IChatCommand, List<ChatCommandRegistration>> registrations = new();
 
     /// <summary>
     /// All registered local chat commands, including alias entries.
@@ -58,78 +59,72 @@ public static class ChatCommandRegistry
     /// Adds a local chat command to the registry.
     /// </summary>
     /// <param name="chatCommand">The command to register.</param>
-    internal static void RegisterLocalChatCommand(ILocalChatCommand chatCommand)
+    /// <returns>A registration whose disposal unregisters the command.</returns>
+    internal static IChatCommandRegistration RegisterLocalChatCommand(ILocalChatCommand chatCommand)
     {
         ValidateCommand(chatCommand);
         EnsureNoLocalConflict(chatCommand.Prefix, chatCommand.Command);
         localChatCommands.Add(chatCommand);
-        RefreshSnapshots();
+        return Track(chatCommand);
     }
 
     /// <summary>
     /// Adds a remote chat command to the registry.
     /// </summary>
     /// <param name="chatCommand">The command to register.</param>
-    internal static void RegisterRemoteChatCommand(IRemoteChatCommand chatCommand)
+    /// <returns>A registration whose disposal unregisters the command.</returns>
+    internal static IChatCommandRegistration RegisterRemoteChatCommand(IRemoteChatCommand chatCommand)
     {
         ValidateCommand(chatCommand);
         EnsureNoRemoteConflict(chatCommand.Prefix, chatCommand.Command);
         remoteChatCommands.Add(chatCommand);
-        RefreshSnapshots();
+        return Track(chatCommand);
     }
 
     /// <summary>
     /// Adds a mixed chat command to both the local and remote registries.
     /// </summary>
     /// <param name="chatCommand">The command to register.</param>
-    internal static void RegisterMixedChatCommand(IMixedChatCommand chatCommand)
+    /// <returns>A registration whose disposal unregisters both halves of the command.</returns>
+    internal static IChatCommandRegistration RegisterMixedChatCommand(IMixedChatCommand chatCommand)
     {
         ValidateCommand(chatCommand);
         EnsureNoLocalConflict(chatCommand.Prefix, chatCommand.Command);
         EnsureNoRemoteConflict(chatCommand.Prefix, chatCommand.Command);
         localChatCommands.Add(chatCommand);
         remoteChatCommands.Add(chatCommand);
-        RefreshSnapshots();
+        return Track(chatCommand);
     }
 
     /// <summary>
-    /// Removes a local chat command from the registry.
+    /// Removes a command from every scope it is registered in, together with its aliases,
+    /// and revokes its outstanding registrations. Does nothing for unknown or null commands.
     /// </summary>
     /// <param name="chatCommand">The command to unregister.</param>
-    internal static void UnregisterLocalChatCommand(ILocalChatCommand chatCommand)
+    internal static void Unregister(IChatCommand chatCommand)
     {
-        if (localChatCommands.Remove(chatCommand))
-            RefreshSnapshots();
-    }
+        if (chatCommand == null)
+            return;
 
-    /// <summary>
-    /// Removes a remote chat command from the registry.
-    /// </summary>
-    /// <param name="chatCommand">The command to unregister.</param>
-    internal static void UnregisterRemoteChatCommand(IRemoteChatCommand chatCommand)
-    {
-        if (remoteChatCommands.Remove(chatCommand))
-            RefreshSnapshots();
-    }
+        bool changed = chatCommand is ILocalChatCommand local && localChatCommands.Remove(local);
+        changed |= chatCommand is IRemoteChatCommand remote && remoteChatCommands.Remove(remote);
+        changed |= localChatCommands.RemoveAll(entry =>
+            entry is ILocalChatCommandAlias alias && alias.Target == chatCommand) > 0;
 
-    /// <summary>
-    /// Removes a mixed chat command from both the local and remote registries.
-    /// </summary>
-    /// <param name="chatCommand">The command to unregister.</param>
-    internal static void UnregisterMixedChatCommand(IMixedChatCommand chatCommand)
-    {
-        bool changed = localChatCommands.Remove(chatCommand);
-        changed |= remoteChatCommands.Remove(chatCommand);
+        if (registrations.TryGetValue(chatCommand, out List<ChatCommandRegistration> handles))
+        {
+            registrations.Remove(chatCommand);
+            foreach (ChatCommandRegistration handle in handles)
+                handle.Revoke();
+        }
+
         if (changed)
             RefreshSnapshots();
     }
 
     internal static bool TryFindPrimaryLocalCommand(string prefix, string command, out ILocalChatCommand target)
     {
-        target = GetPrimaryLocalChatCommands()
-            .FirstOrDefault(entry =>
-                string.Equals(entry.Prefix, prefix, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(entry.Command, command, StringComparison.OrdinalIgnoreCase));
+        target = GetPrimaryLocalChatCommands().FirstOrDefault(entry => HasName(entry, prefix, command));
 
         return target != null;
     }
@@ -148,9 +143,9 @@ public static class ChatCommandRegistry
             return false;
         }
 
-        if (!IsValidKeyword(alias))
+        if (!ChatCommandRouter.IsValidAlias(alias))
         {
-            error = "Alias must be 1-64 non-whitespace characters.";
+            error = "Alias must be 1-64 characters without whitespace or control characters.";
             return false;
         }
 
@@ -184,22 +179,6 @@ public static class ChatCommandRegistry
         return true;
     }
 
-    internal static void UnregisterAliasesFor(ILocalChatCommand target)
-    {
-        bool changed = false;
-        for (var i = localChatCommands.Count - 1; i >= 0; i--)
-        {
-            if (localChatCommands[i] is ILocalChatCommandAlias alias && alias.Target == target)
-            {
-                localChatCommands.RemoveAt(i);
-                changed = true;
-            }
-        }
-
-        if (changed)
-            RefreshSnapshots();
-    }
-
     internal static bool UnregisterAlias(ILocalChatCommand target, string alias)
     {
         for (var i = localChatCommands.Count - 1; i >= 0; i--)
@@ -218,18 +197,11 @@ public static class ChatCommandRegistry
     }
 
     private static bool HasConflictingKeyword(string prefix, string keyword)
-    {
-        foreach (ILocalChatCommand entry in localChatCommands)
-        {
-            if (string.Equals(entry.Prefix, prefix, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(entry.Command, keyword, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
+        => localChatCommands.Any(entry => HasName(entry, prefix, keyword));
 
-        return false;
-    }
+    private static bool HasName(IChatCommand entry, string prefix, string command)
+        => string.Equals(entry.Prefix, prefix, StringComparison.OrdinalIgnoreCase) &&
+           string.Equals(entry.Command, command, StringComparison.OrdinalIgnoreCase);
 
     private static void ValidateCommand(IChatCommand command)
     {
@@ -237,15 +209,15 @@ public static class ChatCommandRegistry
             throw new ArgumentNullException(nameof(command));
 
         string commandIdentity = DescribeCommand(command);
-        if (!IsValidPrefix(command.Prefix))
+        if (!ChatCommandRouter.IsValidPrefix(command.Prefix))
             throw new ArgumentException(
                 $"Cannot register {commandIdentity}: prefix must be empty or 1-16 non-whitespace characters.",
                 nameof(command));
-        if (!IsValidCommandText(command.Command))
+        if (!ChatCommandRouter.IsValidCommandText(command.Command))
             throw new ArgumentException(
                 $"Cannot register {commandIdentity}: command text must be empty or 1-64 characters, may contain internal spaces, and cannot contain edge whitespace or control characters.",
                 nameof(command));
-        if (command.Prefix.Length == 0 && command.Command.Length == 0)
+        if (!ChatCommandRouter.IsValidTrigger(command.Prefix, command.Command))
             throw new ArgumentException(
                 $"Cannot register {commandIdentity}: prefix and command text cannot both be empty.",
                 nameof(command));
@@ -280,30 +252,6 @@ public static class ChatCommandRegistry
             : escaped[..maximumLength] + "...";
     }
 
-    private static bool IsValidPrefix(string prefix)
-        => prefix != null && prefix.Length <= 16 && !prefix.Any(char.IsWhiteSpace);
-
-    private static bool IsValidKeyword(string keyword)
-        => !string.IsNullOrWhiteSpace(keyword) && keyword.Length <= 64 && !keyword.Any(char.IsWhiteSpace);
-
-    private static bool IsValidCommandText(string command)
-    {
-        if (command == null || command.Length > 64)
-            return false;
-
-        if (command.Length == 0)
-            return true;
-
-        if (string.IsNullOrWhiteSpace(command) ||
-            command[0] == ' ' || command[^1] == ' ')
-        {
-            return false;
-        }
-
-        return command.All(character => character == ' ' ||
-            (!char.IsWhiteSpace(character) && !char.IsControl(character)));
-    }
-
     private static void EnsureNoLocalConflict(string prefix, string keyword)
     {
         if (HasConflictingKeyword(prefix, keyword))
@@ -312,10 +260,19 @@ public static class ChatCommandRegistry
 
     private static void EnsureNoRemoteConflict(string prefix, string keyword)
     {
-        if (remoteChatCommands.Any(entry =>
-                string.Equals(entry.Prefix, prefix, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(entry.Command, keyword, StringComparison.OrdinalIgnoreCase)))
+        if (remoteChatCommands.Any(entry => HasName(entry, prefix, keyword)))
             throw new InvalidOperationException($"Remote command '{prefix}{keyword}' is already registered.");
+    }
+
+    private static IChatCommandRegistration Track(IChatCommand chatCommand)
+    {
+        RefreshSnapshots();
+
+        ChatCommandRegistration registration = new(chatCommand);
+        if (!registrations.TryGetValue(chatCommand, out List<ChatCommandRegistration> handles))
+            registrations[chatCommand] = handles = new List<ChatCommandRegistration>();
+        handles.Add(registration);
+        return registration;
     }
 
     private static void RefreshSnapshots()

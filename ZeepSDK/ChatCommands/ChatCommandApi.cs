@@ -48,19 +48,10 @@ public static class ChatCommandApi
         LocalChatCommandCallbackDelegate callback
     )
     {
-        try
-        {
-            ChatCommandRegistry.RegisterLocalChatCommand(
-                new LocalChatCommandWrapper(
-                    prefix,
-                    command,
-                    description,
-                    callback));
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterLocalChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterLocalChatCommand(
+                new LocalChatCommandWrapper(prefix, command, description, callback)),
+            nameof(RegisterLocalChatCommand));
     }
 
     /// <summary>
@@ -70,14 +61,9 @@ public static class ChatCommandApi
     public static void RegisterLocalChatCommand<TChatCommand>()
         where TChatCommand : ILocalChatCommand, new()
     {
-        try
-        {
-            ChatCommandRegistry.RegisterLocalChatCommand(new TChatCommand());
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterLocalChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterLocalChatCommand(new TChatCommand()),
+            nameof(RegisterLocalChatCommand));
     }
 
     /// <summary>
@@ -87,14 +73,9 @@ public static class ChatCommandApi
     public static void RegisterLocalChatCommand<TChatCommand>(TChatCommand command)
         where TChatCommand : ILocalChatCommand, new()
     {
-        try
-        {
-            ChatCommandRegistry.RegisterLocalChatCommand(command);
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterLocalChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterLocalChatCommand(command),
+            nameof(RegisterLocalChatCommand));
     }
 
     /// <summary>
@@ -111,19 +92,10 @@ public static class ChatCommandApi
         RemoteChatCommandCallbackDelegate callback
     )
     {
-        try
-        {
-            ChatCommandRegistry.RegisterRemoteChatCommand(
-                new RemoteChatCommandWrapper(
-                    prefix,
-                    command,
-                    description,
-                    callback));
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterRemoteChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterRemoteChatCommand(
+                new RemoteChatCommandWrapper(prefix, command, description, callback)),
+            nameof(RegisterRemoteChatCommand));
     }
 
     /// <summary>
@@ -133,14 +105,9 @@ public static class ChatCommandApi
     public static void RegisterRemoteChatCommand<TChatCommand>()
         where TChatCommand : IRemoteChatCommand, new()
     {
-        try
-        {
-            ChatCommandRegistry.RegisterRemoteChatCommand(new TChatCommand());
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterRemoteChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterRemoteChatCommand(new TChatCommand()),
+            nameof(RegisterRemoteChatCommand));
     }
 
     /// <summary>
@@ -150,14 +117,9 @@ public static class ChatCommandApi
     public static void RegisterRemoteChatCommand<TChatCommand>(TChatCommand command)
         where TChatCommand : IRemoteChatCommand, new()
     {
-        try
-        {
-            ChatCommandRegistry.RegisterRemoteChatCommand(command);
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterRemoteChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterRemoteChatCommand(command),
+            nameof(RegisterRemoteChatCommand));
     }
 
     /// <summary>
@@ -174,19 +136,10 @@ public static class ChatCommandApi
         MixedChatCommandCallbackDelegate callback
     )
     {
-        try
-        {
-            ChatCommandRegistry.RegisterMixedChatCommand(
-                new MixedChatCommandWrapper(
-                    prefix,
-                    command,
-                    description,
-                    callback));
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterMixedChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterMixedChatCommand(
+                new MixedChatCommandWrapper(prefix, command, description, callback)),
+            nameof(RegisterMixedChatCommand));
     }
 
     /// <summary>
@@ -196,14 +149,9 @@ public static class ChatCommandApi
     public static void RegisterMixedChatCommand<TChatCommand>()
         where TChatCommand : IMixedChatCommand, new()
     {
-        try
-        {
-            ChatCommandRegistry.RegisterMixedChatCommand(new TChatCommand());
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterMixedChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterMixedChatCommand(new TChatCommand()),
+            nameof(RegisterMixedChatCommand));
     }
 
     /// <summary>
@@ -213,44 +161,33 @@ public static class ChatCommandApi
     public static void RegisterMixedChatCommand<TChatCommand>(TChatCommand command)
         where TChatCommand : IMixedChatCommand, new()
     {
-        try
-        {
-            ChatCommandRegistry.RegisterMixedChatCommand(command);
-        }
-        catch (Exception e)
-        {
-            logger.LogError($"Unhandled exception in {nameof(RegisterMixedChatCommand)}: " + e);
-        }
+        TryRegister(
+            () => ChatCommandRegistry.RegisterMixedChatCommand(command),
+            nameof(RegisterMixedChatCommand));
     }
 
     /// <summary>
     /// Unregisters a local chat command and any aliases registered for it.
+    /// If the command is a mixed command, its remote half is unregistered as well.
     /// </summary>
     /// <param name="command">The command to unregister</param>
     public static void UnregisterLocalChatCommand(ILocalChatCommand command)
-    {
-        ChatCommandRegistry.UnregisterAliasesFor(command);
-        ChatCommandRegistry.UnregisterLocalChatCommand(command);
-    }
+        => Unregister(command, nameof(UnregisterLocalChatCommand));
 
     /// <summary>
-    /// Unregisters a remote chat command
+    /// Unregisters a remote chat command.
+    /// If the command is a mixed command, its local half and its aliases are unregistered as well.
     /// </summary>
     /// <param name="command">The command to unregister</param>
     public static void UnregisterRemoteChatCommand(IRemoteChatCommand command)
-    {
-        ChatCommandRegistry.UnregisterRemoteChatCommand(command);
-    }
+        => Unregister(command, nameof(UnregisterRemoteChatCommand));
 
     /// <summary>
     /// Unregisters a mixed chat command and any local aliases registered for it.
     /// </summary>
     /// <param name="command">The command to unregister</param>
     public static void UnregisterMixedChatCommand(IMixedChatCommand command)
-    {
-        ChatCommandRegistry.UnregisterAliasesFor(command);
-        ChatCommandRegistry.UnregisterMixedChatCommand(command);
-    }
+        => Unregister(command, nameof(UnregisterMixedChatCommand));
 
     /// <summary>
     /// Registers an alias for an existing local chat command.
@@ -365,10 +302,17 @@ public static class ChatCommandApi
     /// <param name="alias">The alias keyword to remove.</param>
     public static void UnregisterLocalChatCommandAlias(ILocalChatCommand command, string alias)
     {
-        if (!ChatCommandRegistry.UnregisterAlias(command, alias))
+        try
         {
-            logger.LogWarning(
-                $"Could not unregister alias '{alias}': no matching alias was found for '{command.Prefix}{command.Command}'.");
+            if (!ChatCommandRegistry.UnregisterAlias(command, alias))
+            {
+                logger.LogWarning(
+                    $"Could not unregister alias '{alias}': no matching alias was found for '{command?.Prefix}{command?.Command}'.");
+            }
+        }
+        catch (Exception e)
+        {
+            logger.LogError($"Unhandled exception in {nameof(UnregisterLocalChatCommandAlias)}: " + e);
         }
     }
 
@@ -380,13 +324,45 @@ public static class ChatCommandApi
     /// <param name="alias">The alias keyword to remove.</param>
     public static void UnregisterLocalChatCommandAlias(string prefix, string command, string alias)
     {
-        if (!ChatCommandRegistry.TryFindPrimaryLocalCommand(prefix, command, out ILocalChatCommand target))
+        try
         {
-            logger.LogWarning(
-                $"Could not unregister alias '{alias}': primary command '{prefix}{command}' was not found.");
-            return;
-        }
+            if (!ChatCommandRegistry.TryFindPrimaryLocalCommand(prefix, command, out ILocalChatCommand target))
+            {
+                logger.LogWarning(
+                    $"Could not unregister alias '{alias}': primary command '{prefix}{command}' was not found.");
+                return;
+            }
 
-        UnregisterLocalChatCommandAlias(target, alias);
+            UnregisterLocalChatCommandAlias(target, alias);
+        }
+        catch (Exception e)
+        {
+            logger.LogError($"Unhandled exception in {nameof(UnregisterLocalChatCommandAlias)}: " + e);
+        }
+    }
+
+    private static IChatCommandRegistration TryRegister(Func<IChatCommandRegistration> register, string operation)
+    {
+        try
+        {
+            return register();
+        }
+        catch (Exception e)
+        {
+            logger.LogError($"Unhandled exception in {operation}: " + e);
+            return ChatCommandRegistration.Failed;
+        }
+    }
+
+    private static void Unregister(IChatCommand command, string operation)
+    {
+        try
+        {
+            ChatCommandRegistry.Unregister(command);
+        }
+        catch (Exception e)
+        {
+            logger.LogError($"Unhandled exception in {operation}: " + e);
+        }
     }
 }

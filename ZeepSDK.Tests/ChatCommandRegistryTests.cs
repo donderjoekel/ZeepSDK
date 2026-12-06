@@ -5,6 +5,13 @@ using ZeepSDK.ChatCommands;
 
 namespace ZeepSDK.Tests;
 
+[CollectionDefinition(Name)]
+public class ChatCommandRegistryCollection
+{
+    public const string Name = "ChatCommandRegistry";
+}
+
+[Collection(ChatCommandRegistryCollection.Name)]
 public class ChatCommandRegistryTests
 {
     [Fact]
@@ -28,8 +35,8 @@ public class ChatCommandRegistryTests
         }
         finally
         {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(first);
-            ChatCommandRegistry.UnregisterRemoteChatCommand(second);
+            ChatCommandRegistry.Unregister(first);
+            ChatCommandRegistry.Unregister(second);
         }
     }
 
@@ -49,8 +56,8 @@ public class ChatCommandRegistryTests
         }
         finally
         {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(first);
-            ChatCommandRegistry.UnregisterRemoteChatCommand(duplicate);
+            ChatCommandRegistry.Unregister(first);
+            ChatCommandRegistry.Unregister(duplicate);
         }
     }
 
@@ -87,7 +94,7 @@ public class ChatCommandRegistryTests
         }
         finally
         {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(command);
+            ChatCommandRegistry.Unregister(command);
         }
     }
 
@@ -118,7 +125,7 @@ public class ChatCommandRegistryTests
         }
         finally
         {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(command);
+            ChatCommandRegistry.Unregister(command);
         }
     }
 
@@ -141,7 +148,7 @@ public class ChatCommandRegistryTests
         }
         finally
         {
-            ChatCommandRegistry.UnregisterRemoteChatCommand(command);
+            ChatCommandRegistry.Unregister(command);
         }
     }
 
@@ -150,6 +157,53 @@ public class ChatCommandRegistryTests
     {
         Assert.Throws<ArgumentNullException>(() =>
             new RemoteChatCommandWrapper("!", "command", "description", null));
+    }
+
+    [Fact]
+    public void UnregisteringAMixedCommandRemovesBothHalvesAndItsAliases()
+    {
+        TestMixedCommand command = new("!", $"mixed{Guid.NewGuid():N}");
+        ChatCommandRegistry.RegisterMixedChatCommand(command);
+        Assert.True(ChatCommandRegistry.TryRegisterAlias(command, "m" + Guid.NewGuid().ToString("N"), out string error), error);
+
+        ChatCommandRegistry.Unregister(command);
+
+        Assert.DoesNotContain(command, ChatCommandRegistry.LocalChatCommands);
+        Assert.DoesNotContain(command, ChatCommandRegistry.RemoteChatCommands);
+        Assert.Empty(ChatCommandRegistry.GetAliasesFor(command));
+    }
+
+    [Fact]
+    public void UnregisteringAnUnknownCommandIsANoOp()
+    {
+        ChatCommandRegistry.Unregister(NewCommand());
+        ChatCommandRegistry.Unregister(null);
+    }
+
+    [Theory]
+    [InlineData("two words")]
+    [InlineData("tab\there")]
+    [InlineData(" ")]
+    [InlineData("")]
+    public void RejectsInvalidAliases(string alias)
+    {
+        TestMixedCommand command = new("!", $"aliased{Guid.NewGuid():N}");
+        using IChatCommandRegistration registration = ChatCommandRegistry.RegisterMixedChatCommand(command);
+
+        Assert.False(ChatCommandRegistry.TryRegisterAlias(command, alias, out _));
+        Assert.Empty(ChatCommandRegistry.GetAliasesFor(command));
+    }
+
+    [Fact]
+    public void RejectsAliasesThatConflictWithExistingTriggers()
+    {
+        string keyword = $"taken{Guid.NewGuid():N}";
+        TestMixedCommand existing = new("!", keyword);
+        TestMixedCommand command = new("!", $"other{Guid.NewGuid():N}");
+        using IChatCommandRegistration first = ChatCommandRegistry.RegisterMixedChatCommand(existing);
+        using IChatCommandRegistration second = ChatCommandRegistry.RegisterMixedChatCommand(command);
+
+        Assert.False(ChatCommandRegistry.TryRegisterAlias(command, keyword.ToUpperInvariant(), out _));
     }
 
     private static TestRemoteCommand NewCommand()
@@ -167,6 +221,15 @@ public class ChatCommandRegistryTests
         public string Prefix { get; }
         public string Command { get; }
         public string Description { get; }
+        public void Handle(ulong playerId, string arguments) { }
+    }
+
+    private sealed class TestMixedCommand(string prefix, string command) : IMixedChatCommand
+    {
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) { }
         public void Handle(ulong playerId, string arguments) { }
     }
 }

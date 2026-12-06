@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using BepInEx.Logging;
 using HarmonyLib;
 using JetBrains.Annotations;
@@ -18,20 +16,11 @@ internal class OnlineChatUI_SendChatMessage
     {
         try
         {
-            bool executedCustomCommand = false;
+            if (!ChatCommandRouter.TryRouteLocal(message, out ILocalChatCommand command, out string arguments))
+                return true;
 
-            List<ILocalChatCommand> matchingCommands = ChatCommandRegistry.LocalChatCommands
-                .Where(x => ChatCommandUtilities.MatchesCommand(message, x))
-                .OrderByDescending(x=>x.Command.Length)
-                .ToList();
-
-            if (matchingCommands.Count > 0)
-            {
-                executedCustomCommand = true;
-                ProcessLocalChatCommand(matchingCommands.First(), message);
-            }
-
-            return !executedCustomCommand;
+            ProcessLocalChatCommand(command, arguments);
+            return false;
         }
         catch (Exception e)
         {
@@ -39,13 +28,9 @@ internal class OnlineChatUI_SendChatMessage
             return true;
         }
     }
-    
-    
 
-    private static bool ProcessLocalChatCommand(ILocalChatCommand localChatCommand, string message)
+    private static void ProcessLocalChatCommand(ILocalChatCommand localChatCommand, string arguments)
     {
-        string arguments = ChatCommandUtilities.GetArguments(message, localChatCommand);
-
         try
         {
             localChatCommand.Handle(arguments);
@@ -54,9 +39,6 @@ internal class OnlineChatUI_SendChatMessage
         {
             ManualLogSource manualLogSource = LoggerFactory.GetLogger(localChatCommand);
             manualLogSource.LogError($"Unhandled exception in {localChatCommand.GetType().Name}: " + e);
-            return false;
         }
-
-        return true;
     }
 }
