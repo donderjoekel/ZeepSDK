@@ -109,6 +109,10 @@ public class MyMod : BaseUnityPlugin
 
 Call `ClearConfigEntryLabel` to restore the default label.
 
+Labels also decide the order of entries within a section: entries are sorted naturally by label (or by key when there is no label), so `Item 2` comes before `Item 10`.
+
+The entry must belong to the plugin you pass, whether you pass the plugin instance or its GUID; otherwise the call is skipped with a warning. The same applies to `SetConfigEntryDrawer`.
+
 ### Custom Per-Entry UI
 
 Use `SetConfigEntryDrawer` when one specific entry needs custom controls while keeping the rest of the default layout:
@@ -184,6 +188,8 @@ SettingsApi.ConfigureModSettingsTabs(this, tabs =>
 
 Sections not assigned to any tab render as normal flat sections below the tab bar. Call `ClearModSettingsTabs` to restore the default flat layout.
 
+The callback is stored and runs each time your mod's settings are shown, so you can call `ConfigureModSettingsTabs` in `Awake` before or after binding your config entries. Sections that do not exist yet when the settings are shown are skipped with a warning. If the callback throws, your sections are shown without tabs.
+
 You can also add individual config entries or custom drawers to a tab:
 
 ```csharp
@@ -196,6 +202,8 @@ SettingsApi.ConfigureModSettingsTabs(this, tabs =>
         .Drawer(new HelpTextDrawer("Rebuilds on next load."));
 });
 ```
+
+An entry added with `Entry` is shown in that tab only; it is no longer repeated in its own section. Entries that do not belong to your plugin are skipped with a warning.
 
 For full layout control with tabs, see **[Custom Mod Settings Layout](custom-mod-settings-layout.md)**.
 

@@ -56,7 +56,7 @@ The build context gives your provider access to the plugin being drawn and its c
 | `EntriesBySection` | Config entries grouped by BepInEx section name |
 | `CreateDefaultDrawers()` | Builds the default drawer sequence, including any labels and per-entry callbacks you registered |
 | `CreateSectionDrawers(section)` | Builds drawers for a single BepInEx section |
-| `CreateFlatSectionDrawers(excludeTabbedSections)` | Builds flat section drawers, optionally omitting sections assigned to configured tabs |
+| `CreateFlatSectionDrawers(excludeTabbedSections)` | Builds flat section drawers, optionally omitting sections and entries placed in tabs (by `ConfigureModSettingsTabs` or by `CreateTabbedSectionsDrawer` on the same context) |
 | `CreateTabbedSectionsDrawer(configure)` | Builds a tabbed drawer from a `ModSettingsTabsBuilder` callback |
 
 `CreateDefaultDrawers()` automatically includes:
@@ -348,7 +348,7 @@ Built-in drawers wrap content in `gui.Indent()`. Do the same in custom drawers s
 
 ### Register Once
 
-Register your layout provider once during plugin initialization. The drawer list is rebuilt when the settings window needs it; your provider is called at that time.
+Register your layout provider once during plugin initialization. The drawer list is rebuilt when the settings window needs it; your provider is called at that time. If your provider throws, the default layout is shown instead and the error is logged.
 
 ## Summary
 
