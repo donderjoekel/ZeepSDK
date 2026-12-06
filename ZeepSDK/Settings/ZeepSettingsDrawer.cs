@@ -57,11 +57,17 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
         _plugins.Clear();
         _plugins.AddRange(
             Chainloader
-                .PluginInfos.Values.Where(x => x.Instance.Config.Any(y => !ZeepSettingsEntryMetadata.IsHidden(y.Value)))
+                .PluginInfos.Values.Where(HasVisibleConfigEntries)
                 .OrderBy(x => x.Metadata.Name)
         );
 
         _open = true;
+    }
+
+    private static bool HasVisibleConfigEntries(PluginInfo plugin)
+    {
+        var entries = ModSettingsProfiles.GetConfigEntries(plugin);
+        return entries != null && entries.Any(entry => !ZeepSettingsEntryMetadata.IsHidden(entry));
     }
 
     public void Close()
