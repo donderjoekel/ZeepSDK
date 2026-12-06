@@ -14,8 +14,9 @@ internal static class ZeepSettingsEntryMetadata
     /// </summary>
     public static bool IsHidden(ConfigEntryBase entry)
     {
-        return entry.Description.Description.StartsWith("[hide]", StringComparison.OrdinalIgnoreCase) ||
-               entry.Description.Description.StartsWith("[hidden]", StringComparison.OrdinalIgnoreCase);
+        string description = entry.Description?.Description ?? string.Empty;
+        return description.StartsWith("[hide]", StringComparison.OrdinalIgnoreCase) ||
+               description.StartsWith("[hidden]", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

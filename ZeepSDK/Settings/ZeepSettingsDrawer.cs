@@ -25,19 +25,7 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
         public SelectedPluginInfo(PluginInfo plugin)
         {
             Plugin = plugin;
-
-            if (plugin == null)
-            {
-                Drawers = [];
-                return;
-            }
-
-            var entriesBySection = ModSettingsDrawerBuildContext.BuildEntriesBySection(plugin);
-            var buildContext = new ModSettingsDrawerBuildContext(plugin, entriesBySection);
-
-            Drawers = ZeepSettingsDrawerRegistry.TryGetProvider(plugin.Metadata.GUID, out var provider)
-                ? provider(buildContext).ToList()
-                : buildContext.CreateDefaultDrawers().ToList();
+            Drawers = ModSettingsProfiles.BuildDrawers(plugin);
         }
     }
 

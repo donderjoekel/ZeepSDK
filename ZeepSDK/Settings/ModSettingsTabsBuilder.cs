@@ -19,6 +19,7 @@ public sealed class ModSettingsTabsBuilder
     private readonly List<ModSettingsTabDefinition> _tabs = [];
     private readonly HashSet<string> _assignedSections = new(StringComparer.Ordinal);
     private readonly IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> _entriesBySection;
+    private readonly HashSet<ConfigEntryBase> _pluginEntries = [];
     private readonly string _pluginGuid;
     private ModSettingsTabBuilder _currentTab;
 
@@ -28,6 +29,9 @@ public sealed class ModSettingsTabsBuilder
     {
         _entriesBySection = entriesBySection ?? throw new ArgumentNullException(nameof(entriesBySection));
         _pluginGuid = pluginGuid;
+
+        foreach (var entries in entriesBySection.Values)
+            _pluginEntries.UnionWith(entries);
     }
 
     /// <summary>
@@ -82,6 +86,16 @@ public sealed class ModSettingsTabsBuilder
         }
 
         return true;
+    }
+
+    internal bool TryAddEntry(ConfigEntryBase entry)
+    {
+        if (_pluginEntries.Contains(entry))
+            return true;
+
+        Logger.LogWarning(
+            $"Mod settings tab configuration for '{_pluginGuid}' references config entry '{entry.Definition.Section}.{entry.Definition.Key}' that does not belong to it. Entry was skipped.");
+        return false;
     }
 
     internal IReadOnlyList<ModSettingsTabDefinition> Build()
@@ -143,7 +157,8 @@ public sealed class ModSettingsTabBuilder
     }
 
     /// <summary>
-    /// Adds a single config entry to this tab.
+    /// Adds a single config entry to this tab. The entry is no longer shown in its section.
+    /// Entries that do not belong to the plugin are skipped with a warning.
     /// </summary>
     /// <param name="entry">The config entry to draw.</param>
     /// <param name="label">Optional display label. Uses the config key when omitted.</param>
@@ -152,6 +167,9 @@ public sealed class ModSettingsTabBuilder
     {
         if (entry == null)
             throw new ArgumentNullException(nameof(entry));
+
+        if (!_parent.TryAddEntry(entry))
+            return this;
 
         _items.Add(new ModSettingsTabEntryItem(entry, label));
         return this;
