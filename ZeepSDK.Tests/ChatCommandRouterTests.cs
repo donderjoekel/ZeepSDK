@@ -275,6 +275,110 @@ public class ChatCommandRouterTests
         AssertRoutesLocal("!again", command, string.Empty);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DisposingOneOfTwoEqualCommandsOnlyRemovesThatInstance(bool equalRegisteredFirst)
+    {
+        string owner = Guid.NewGuid().ToString("N");
+        EqualLocalCommand target = new("!", "first" + owner, owner);
+        EqualLocalCommand other = new("!", "second" + owner, owner);
+        IChatCommandRegistration otherRegistration = null;
+        if (equalRegisteredFirst)
+            otherRegistration = ChatCommandRegistry.RegisterLocalChatCommand(other);
+        IChatCommandRegistration targetRegistration = ChatCommandRegistry.RegisterLocalChatCommand(target);
+        otherRegistration ??= ChatCommandRegistry.RegisterLocalChatCommand(other);
+
+        try
+        {
+            targetRegistration.Dispose();
+
+            Assert.False(targetRegistration.IsRegistered);
+            Assert.True(otherRegistration.IsRegistered);
+            Assert.False(ChatCommandRouter.TryRouteLocal("!first" + owner, out _, out _));
+            AssertRoutesLocal("!second" + owner, other, string.Empty);
+
+            otherRegistration.Dispose();
+
+            Assert.False(otherRegistration.IsRegistered);
+            Assert.False(ChatCommandRouter.TryRouteLocal("!second" + owner, out _, out _));
+        }
+        finally
+        {
+            targetRegistration.Dispose();
+            otherRegistration.Dispose();
+        }
+    }
+
+    [Fact]
+    public void DisposingALocalCommandKeepsAnEqualRemoteCommandAndItsHandle()
+    {
+        string owner = Guid.NewGuid().ToString("N");
+        EqualLocalCommand local = new("!", "scope" + owner, owner);
+        EqualRemoteCommand remote = new("!", "scope" + owner, owner);
+        IChatCommandRegistration localRegistration = ChatCommandRegistry.RegisterLocalChatCommand(local);
+        using IChatCommandRegistration remoteRegistration = ChatCommandRegistry.RegisterRemoteChatCommand(remote);
+
+        localRegistration.Dispose();
+
+        Assert.False(localRegistration.IsRegistered);
+        Assert.True(remoteRegistration.IsRegistered);
+        AssertRoutesRemote("!scope" + owner, remote, string.Empty);
+    }
+
+    [Fact]
+    public void LegacyUnregisterStillRemovesAnEqualRegisteredInstance()
+    {
+        string owner = Guid.NewGuid().ToString("N");
+        EqualLocalCommand registered = new("!", "legacy" + owner, owner);
+        EqualLocalCommand lookalike = new("!", "legacy" + owner, owner);
+        IChatCommandRegistration registration = ChatCommandRegistry.RegisterLocalChatCommand(registered);
+        Assert.True(ChatCommandRegistry.TryRegisterAlias(registered, "l" + owner, out string error), error);
+
+        ChatCommandRegistry.Unregister(lookalike);
+
+        Assert.False(registration.IsRegistered);
+        Assert.DoesNotContain(registered, ChatCommandRegistry.LocalChatCommands, ReferenceEqualityComparer.Instance);
+        Assert.Empty(ChatCommandRegistry.GetAliasesFor(registered));
+    }
+
+    [Fact]
+    public void RegistrationHandlesDoNotCallPluginEqualityOrHashing()
+    {
+        ThrowingEqualityCommand command = new("!", "nohash" + Guid.NewGuid().ToString("N"));
+        IChatCommandRegistration registration = ChatCommandRegistry.RegisterLocalChatCommand(command);
+
+        Assert.True(registration.IsRegistered);
+
+        registration.Dispose();
+
+        Assert.False(registration.IsRegistered);
+        Assert.DoesNotContain(command, ChatCommandRegistry.LocalChatCommands, ReferenceEqualityComparer.Instance);
+    }
+
+    [Fact]
+    public void CommandWhoseTriggerThrowsDoesNotBlockOtherCommands()
+    {
+        string keyword = "faulty" + Guid.NewGuid().ToString("N");
+        TestRemoteCommand healthy = new("!", keyword);
+        FaultyRemoteCommand faulty = new("!", keyword + " more");
+        using IDisposable registrations = new Registrations(new[]
+        {
+            ChatCommandRegistry.RegisterRemoteChatCommand(healthy),
+            ChatCommandRegistry.RegisterRemoteChatCommand(faulty),
+        });
+
+        faulty.Throw = true;
+        try
+        {
+            AssertRoutesRemote($"!{keyword} more", healthy, "more");
+        }
+        finally
+        {
+            faulty.Throw = false;
+        }
+    }
+
     private static void AssertRoutesLocal(string message, IChatCommand expected, string expectedArguments)
     {
         Assert.True(ChatCommandRouter.TryRouteLocal(message, out ILocalChatCommand command, out string arguments),
@@ -333,6 +437,50 @@ public class ChatCommandRouterTests
         public string Command { get; } = command;
         public string Description => "description";
         public void Handle(string arguments) { }
+        public void Handle(ulong playerId, string arguments) { }
+    }
+
+    private sealed class EqualLocalCommand(string prefix, string command, string owner) : ILocalChatCommand
+    {
+        public string Owner { get; } = owner;
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) { }
+        public override bool Equals(object obj) => obj is EqualLocalCommand other && other.Owner == Owner ||
+                                                   obj is EqualRemoteCommand remote && remote.Owner == Owner;
+        public override int GetHashCode() => Owner.GetHashCode();
+    }
+
+    private sealed class EqualRemoteCommand(string prefix, string command, string owner) : IRemoteChatCommand
+    {
+        public string Owner { get; } = owner;
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(ulong playerId, string arguments) { }
+        public override bool Equals(object obj) => obj is EqualRemoteCommand other && other.Owner == Owner ||
+                                                   obj is EqualLocalCommand local && local.Owner == Owner;
+        public override int GetHashCode() => Owner.GetHashCode();
+    }
+
+    private sealed class ThrowingEqualityCommand(string prefix, string command) : ILocalChatCommand
+    {
+        public string Prefix { get; } = prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
+        public void Handle(string arguments) { }
+        public override bool Equals(object obj) => throw new InvalidOperationException("Equals called");
+        public override int GetHashCode() => throw new InvalidOperationException("GetHashCode called");
+    }
+
+    private sealed class FaultyRemoteCommand(string prefix, string command) : IRemoteChatCommand
+    {
+        private readonly string prefix = prefix;
+        public bool Throw { get; set; }
+        public string Prefix => Throw ? throw new InvalidOperationException("Prefix failed") : prefix;
+        public string Command { get; } = command;
+        public string Description => "description";
         public void Handle(ulong playerId, string arguments) { }
     }
 }

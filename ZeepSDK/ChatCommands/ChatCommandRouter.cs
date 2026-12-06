@@ -125,7 +125,7 @@ internal static class ChatCommandRouter
         int selectedLength = 0;
         foreach (TCommand candidate in candidates)
         {
-            if (candidate == null || !Matches(message, candidate, out int triggerLength))
+            if (candidate == null || !TryMatch(message, candidate, out int triggerLength))
                 continue;
 
             if (triggerLength > selectedLength)
@@ -140,6 +140,23 @@ internal static class ChatCommandRouter
 
         arguments = message.Substring(selectedLength).Trim();
         return true;
+    }
+
+    /// <summary>
+    /// Like <see cref="Matches"/>, but a command whose trigger getters throw is treated as not matching, so one
+    /// faulty command cannot stop other commands from being routed.
+    /// </summary>
+    private static bool TryMatch(string message, IChatCommand command, out int triggerLength)
+    {
+        try
+        {
+            return Matches(message, command, out triggerLength);
+        }
+        catch (Exception)
+        {
+            triggerLength = 0;
+            return false;
+        }
     }
 
     private static bool Matches(string message, IChatCommand command, out int triggerLength)

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace ZeepSDK.ChatCommands;
 
@@ -15,7 +16,9 @@ public static class ChatCommandRegistry
     private static readonly List<IRemoteChatCommand> remoteChatCommands = new();
     private static IReadOnlyList<ILocalChatCommand> localSnapshot = Array.Empty<ILocalChatCommand>();
     private static IReadOnlyList<IRemoteChatCommand> remoteSnapshot = Array.Empty<IRemoteChatCommand>();
-    private static readonly Dictionary<IChatCommand, List<ChatCommandRegistration>> registrations = new();
+    // Keyed by instance identity: plugin-defined Equals/GetHashCode must not merge or break registration handles.
+    private static readonly Dictionary<IChatCommand, List<ChatCommandRegistration>> registrations =
+        new(ReferenceComparer.Instance);
 
     /// <summary>
     /// All registered local chat commands, including alias entries.
@@ -106,20 +109,49 @@ public static class ChatCommandRegistry
         if (chatCommand == null)
             return;
 
-        bool changed = chatCommand is ILocalChatCommand local && localChatCommands.Remove(local);
-        changed |= chatCommand is IRemoteChatCommand remote && remoteChatCommands.Remove(remote);
-        changed |= localChatCommands.RemoveAll(entry =>
-            entry is ILocalChatCommandAlias alias && alias.Target == chatCommand) > 0;
+        // Resolve every entry before changing anything, so a throwing plugin Equals cannot leave a half-removed command.
+        int localIndex = chatCommand is ILocalChatCommand local ? IndexOfCommand(localChatCommands, local) : -1;
+        int remoteIndex = chatCommand is IRemoteChatCommand remote ? IndexOfCommand(remoteChatCommands, remote) : -1;
+        IChatCommand removedLocal = localIndex >= 0 ? localChatCommands[localIndex] : null;
+        IChatCommand removedRemote = remoteIndex >= 0 ? remoteChatCommands[remoteIndex] : null;
 
-        if (registrations.TryGetValue(chatCommand, out List<ChatCommandRegistration> handles))
-        {
-            registrations.Remove(chatCommand);
-            foreach (ChatCommandRegistration handle in handles)
-                handle.Revoke();
-        }
+        if (localIndex >= 0)
+            localChatCommands.RemoveAt(localIndex);
+        if (remoteIndex >= 0)
+            remoteChatCommands.RemoveAt(remoteIndex);
+
+        bool changed = localIndex >= 0 || remoteIndex >= 0;
+        changed |= localChatCommands.RemoveAll(entry =>
+            entry is ILocalChatCommandAlias alias &&
+            (ReferenceEquals(alias.Target, chatCommand) || ReferenceEquals(alias.Target, removedLocal))) > 0;
 
         if (changed)
             RefreshSnapshots();
+
+        Revoke(chatCommand);
+        Revoke(removedLocal);
+        Revoke(removedRemote);
+    }
+
+    /// <summary>
+    /// Finds the registered entry for <paramref name="command"/>: the same instance if it is registered, otherwise
+    /// the first entry equal to it (the behaviour of <see cref="List{T}.Remove"/> that legacy unregistration had).
+    /// </summary>
+    private static int IndexOfCommand<TCommand>(List<TCommand> commands, TCommand command)
+        where TCommand : class
+    {
+        int index = commands.FindIndex(entry => ReferenceEquals(entry, command));
+        return index >= 0 ? index : commands.IndexOf(command);
+    }
+
+    private static void Revoke(IChatCommand chatCommand)
+    {
+        if (chatCommand == null || !registrations.TryGetValue(chatCommand, out List<ChatCommandRegistration> handles))
+            return;
+
+        registrations.Remove(chatCommand);
+        foreach (ChatCommandRegistration handle in handles)
+            handle.Revoke();
     }
 
     internal static bool TryFindPrimaryLocalCommand(string prefix, string command, out ILocalChatCommand target)
@@ -279,5 +311,14 @@ public static class ChatCommandRegistry
     {
         localSnapshot = new ReadOnlyCollection<ILocalChatCommand>(localChatCommands.ToArray());
         remoteSnapshot = new ReadOnlyCollection<IRemoteChatCommand>(remoteChatCommands.ToArray());
+    }
+
+    private sealed class ReferenceComparer : IEqualityComparer<IChatCommand>
+    {
+        public static readonly ReferenceComparer Instance = new();
+
+        public bool Equals(IChatCommand x, IChatCommand y) => ReferenceEquals(x, y);
+
+        public int GetHashCode(IChatCommand obj) => RuntimeHelpers.GetHashCode(obj);
     }
 }
