@@ -25,19 +25,7 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
         public SelectedPluginInfo(PluginInfo plugin)
         {
             Plugin = plugin;
-
-            if (plugin == null)
-            {
-                Drawers = [];
-                return;
-            }
-
-            var entriesBySection = ModSettingsDrawerBuildContext.BuildEntriesBySection(plugin);
-            var buildContext = new ModSettingsDrawerBuildContext(plugin, entriesBySection);
-
-            Drawers = ZeepSettingsDrawerRegistry.TryGetProvider(plugin.Metadata.GUID, out var provider)
-                ? provider(buildContext).ToList()
-                : buildContext.CreateDefaultDrawers().ToList();
+            Drawers = ModSettingsProfiles.BuildDrawers(plugin);
         }
     }
 
@@ -69,11 +57,17 @@ internal class ZeepSettingsDrawer : IZeepGUIDrawer
         _plugins.Clear();
         _plugins.AddRange(
             Chainloader
-                .PluginInfos.Values.Where(x => x.Instance.Config.Any(y => !ZeepSettingsEntryMetadata.IsHidden(y.Value)))
+                .PluginInfos.Values.Where(HasVisibleConfigEntries)
                 .OrderBy(x => x.Metadata.Name)
         );
 
         _open = true;
+    }
+
+    private static bool HasVisibleConfigEntries(PluginInfo plugin)
+    {
+        var entries = ModSettingsProfiles.GetConfigEntries(plugin);
+        return entries != null && entries.Any(entry => !ZeepSettingsEntryMetadata.IsHidden(entry));
     }
 
     public void Close()
