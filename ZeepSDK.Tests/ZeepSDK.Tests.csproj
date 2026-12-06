@@ -20,9 +20,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\ZeepSDK\ChatCommands\ChatCommandUtilities.cs" Link="Source\ChatCommandUtilities.cs" />
+        <Compile Include="..\ZeepSDK\ChatCommands\ChatCommandRegistration.cs" Link="Source\ChatCommandRegistration.cs" />
+        <Compile Include="..\ZeepSDK\ChatCommands\ChatCommandRouter.cs" Link="Source\ChatCommandRouter.cs" />
         <Compile Include="..\ZeepSDK\ChatCommands\ChatHelpFormatter.cs" Link="Source\ChatHelpFormatter.cs" />
         <Compile Include="..\ZeepSDK\ChatCommands\IChatCommand.cs" Link="Source\IChatCommand.cs" />
+        <Compile Include="..\ZeepSDK\ChatCommands\IChatCommandRegistration.cs" Link="Source\IChatCommandRegistration.cs" />
         <Compile Include="..\ZeepSDK\ChatCommands\ILocalChatCommand.cs" Link="Source\ILocalChatCommand.cs" />
         <Compile Include="..\ZeepSDK\ChatCommands\ILocalChatCommandAlias.cs" Link="Source\ILocalChatCommandAlias.cs" />
         <Compile Include="..\ZeepSDK\ChatCommands\IMixedChatCommand.cs" Link="Source\IMixedChatCommand.cs" />

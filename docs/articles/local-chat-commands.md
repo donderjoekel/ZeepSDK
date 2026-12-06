@@ -394,6 +394,28 @@ private void OnDestroy()
 }
 ```
 
+Alternatively, register with `AddLocalChatCommand` and keep the returned registration. Disposing it removes the command and its aliases:
+
+```csharp
+private IChatCommandRegistration registration;
+
+private void Awake()
+{
+    registration = ChatCommandApi.AddLocalChatCommand("/", "hello", "Says hello", OnHelloCommand);
+}
+
+private void OnDestroy()
+{
+    registration.Dispose();
+}
+```
+
+`AddRemoteChatCommand` and `AddMixedChatCommand` work the same way; disposing a mixed registration removes both its local and remote halves.
+
+## Overlapping Commands
+
+When more than one command matches a message, the command with the longest trigger (prefix + command text) runs. For example, with `!help` and `!help me` registered, `!help me now` runs `!help me` with the argument `now`, and `!help you` runs `!help`. Commands with equally long triggers run in registration order. Local and remote commands follow the same rule.
+
 ## Summary
 
 - **Callback Delegate Method**: Best for simple, one-off commands
