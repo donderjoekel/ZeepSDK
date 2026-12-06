@@ -7,6 +7,7 @@ namespace ZeepSDK.Settings;
 /// Thrown when a BepInEx plugin instance has no config.
 /// </summary>
 [PublicAPI]
+[Obsolete("ZeepSDK no longer throws this exception: tab layouts are resolved when the settings are shown, after the plugin instance and config exist.")]
 public sealed class PluginConfigNotInitializedException : InvalidOperationException
 {
     /// <summary>

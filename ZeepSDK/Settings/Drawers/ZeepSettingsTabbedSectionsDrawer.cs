@@ -10,22 +10,10 @@ namespace ZeepSDK.Settings.Drawers;
 /// </summary>
 public sealed class ZeepSettingsTabbedSectionsDrawer : IZeepSettingsDrawer
 {
-    internal readonly struct TabContent
-    {
-        public string Label { get; }
-        public IReadOnlyList<IZeepSettingsDrawer> Drawers { get; }
-
-        public TabContent(string label, IReadOnlyList<IZeepSettingsDrawer> drawers)
-        {
-            Label = label;
-            Drawers = drawers;
-        }
-    }
-
-    private readonly IReadOnlyList<TabContent> _tabs;
+    private readonly IReadOnlyList<ModSettingsTabContent> _tabs;
     private int _selectedTabIndex;
 
-    internal ZeepSettingsTabbedSectionsDrawer(IReadOnlyList<TabContent> tabs)
+    internal ZeepSettingsTabbedSectionsDrawer(IReadOnlyList<ModSettingsTabContent> tabs)
     {
         _tabs = tabs;
     }
