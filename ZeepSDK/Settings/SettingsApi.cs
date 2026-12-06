@@ -94,8 +94,9 @@ public static class SettingsApi
     /// Sections and entries assigned to tabs are shown in those tabs; everything else renders flat below the tab bar.
     /// </summary>
     /// <remarks>
-    /// <paramref name="configure"/> is stored and runs each time the mod's settings are shown, so it may be called
-    /// from <c>Awake</c> and may reference sections and entries that are bound later.
+    /// <paramref name="configure"/> is stored and runs when the mod's settings are first shown, and again only when
+    /// the mod's config entries have changed since, so it may be called from <c>Awake</c> and may reference sections
+    /// and entries that are bound later.
     /// If it throws, the sections are shown without tabs.
     /// </remarks>
     /// <param name="plugin">The mod plugin instance to configure tabs for.</param>
@@ -115,8 +116,9 @@ public static class SettingsApi
     /// Configures a tabbed layout for the given mod's default settings panel.
     /// </summary>
     /// <remarks>
-    /// <paramref name="configure"/> is stored and runs each time the mod's settings are shown, so it may be called
-    /// from <c>Awake</c> and may reference sections and entries that are bound later.
+    /// <paramref name="configure"/> is stored and runs when the mod's settings are first shown, and again only when
+    /// the mod's config entries have changed since, so it may be called from <c>Awake</c> and may reference sections
+    /// and entries that are bound later.
     /// If it throws, the sections are shown without tabs.
     /// </remarks>
     /// <param name="pluginGuid">The BepInEx GUID of the mod to configure tabs for.</param>

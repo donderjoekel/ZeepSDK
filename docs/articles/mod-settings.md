@@ -188,7 +188,7 @@ SettingsApi.ConfigureModSettingsTabs(this, tabs =>
 
 Sections not assigned to any tab render as normal flat sections below the tab bar. Call `ClearModSettingsTabs` to restore the default flat layout.
 
-The callback is stored and runs each time your mod's settings are shown, so you can call `ConfigureModSettingsTabs` in `Awake` before or after binding your config entries. Sections that do not exist yet when the settings are shown are skipped with a warning. If the callback throws, your sections are shown without tabs.
+The callback is stored and runs when your mod's settings are first shown (and again only if your config entries have changed since), so you can call `ConfigureModSettingsTabs` in `Awake` before or after binding your config entries. Sections that do not exist yet when the settings are shown are skipped with a warning. If the callback throws, your sections are shown without tabs.
 
 You can also add individual config entries or custom drawers to a tab:
 

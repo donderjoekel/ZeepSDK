@@ -12,6 +12,7 @@ namespace ZeepSDK.Settings;
 /// Everything one plugin has customised about its page in the mod settings window: entry labels,
 /// per-entry drawers, the tab layout and a custom drawers provider. Nothing is resolved when it is
 /// registered; <see cref="BuildDrawers"/> resolves it all against the plugin's config entries at that moment.
+/// The tab layout callback is the exception: its result is kept until the plugin's config entries change.
 /// </summary>
 internal sealed class ModSettingsProfile
 {
@@ -27,9 +28,13 @@ internal sealed class ModSettingsProfile
         public bool IsEmpty => Label == null && DrawerFactory == null;
     }
 
-    private readonly Dictionary<ConfigDefinition, EntryCustomization> _customizations = new();
+    // Keyed by section and key, then by entry identity: until the plugin's entries are known, an entry of another
+    // plugin with the same section and key can be registered, and it must not replace or clear this plugin's own.
+    private readonly Dictionary<ConfigDefinition, List<EntryCustomization>> _customizations = new();
     private readonly Action<Exception> _reportError;
     private Action<ModSettingsTabsBuilder> _configureTabs;
+    private IReadOnlyList<ModSettingsTabDefinition> _resolvedTabs;
+    private HashSet<ConfigEntryBase> _resolvedTabsEntries;
     private Func<ModSettingsBuild, IEnumerable<IZeepSettingsDrawer>> _drawersProvider;
 
     public ModSettingsProfile(string pluginGuid, ModSettingsTypeDrawers typeDrawers, Action<Exception> reportError = null)
@@ -45,8 +50,6 @@ internal sealed class ModSettingsProfile
     /// Type drawers shared with every other profile. Consulted after per-entry drawers.
     /// </summary>
     public ModSettingsTypeDrawers TypeDrawers { get; }
-
-    internal Action<ModSettingsTabsBuilder> TabsConfiguration => _configureTabs;
 
     /// <summary>
     /// Sets the display label of <paramref name="entry"/>. A null label restores the config key.
@@ -91,13 +94,21 @@ internal sealed class ModSettingsProfile
         => SetEntryDrawer(entry, null, pluginEntries);
 
     /// <summary>
-    /// Stores the tab layout callback. It runs each time the drawers are built, so it may reference
-    /// sections and entries that are bound after this call.
+    /// Stores the tab layout callback. It runs when the drawers are first built, and again only when the
+    /// plugin's config entries have changed since, so it may reference sections and entries that are bound
+    /// after this call.
     /// </summary>
     public void ConfigureTabs(Action<ModSettingsTabsBuilder> configure)
-        => _configureTabs = configure ?? throw new ArgumentNullException(nameof(configure));
+    {
+        _configureTabs = configure ?? throw new ArgumentNullException(nameof(configure));
+        ForgetResolvedTabs();
+    }
 
-    public void ClearTabs() => _configureTabs = null;
+    public void ClearTabs()
+    {
+        _configureTabs = null;
+        ForgetResolvedTabs();
+    }
 
     /// <summary>
     /// Replaces the default layout with a custom provider. A null provider restores the default layout.
@@ -135,6 +146,44 @@ internal sealed class ModSettingsProfile
         return BeginBuild(entries, kit).CreateDefaultDrawers();
     }
 
+    /// <summary>
+    /// The configured tab layout resolved against <paramref name="pluginEntries"/>. The callback runs once per
+    /// set of config entries; a callback that throws is reported once and resolves to no tabs.
+    /// </summary>
+    internal IReadOnlyList<ModSettingsTabDefinition> ResolveTabs(
+        IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> entriesBySection,
+        HashSet<ConfigEntryBase> pluginEntries)
+    {
+        Action<ModSettingsTabsBuilder> configure = _configureTabs;
+        if (configure == null)
+            return [];
+
+        if (_resolvedTabs != null && _resolvedTabsEntries.SetEquals(pluginEntries))
+            return _resolvedTabs;
+
+        IReadOnlyList<ModSettingsTabDefinition> tabs;
+        try
+        {
+            var builder = new ModSettingsTabsBuilder(entriesBySection, PluginGuid);
+            configure(builder);
+            tabs = builder.Build();
+        }
+        catch (Exception ex)
+        {
+            ReportError($"The mod settings tab configuration of '{PluginGuid}' failed; showing sections without tabs.", ex);
+            tabs = [];
+        }
+
+        // The callback may have replaced or cleared itself; only remember a result of the current callback.
+        if (ReferenceEquals(configure, _configureTabs))
+        {
+            _resolvedTabs = tabs;
+            _resolvedTabsEntries = new HashSet<ConfigEntryBase>(pluginEntries);
+        }
+
+        return tabs;
+    }
+
     internal string GetLabel(ConfigEntryBase entry)
         => TryGetCustomization(entry, out EntryCustomization c) ? c.Label : null;
 
@@ -156,39 +205,58 @@ internal sealed class ModSettingsProfile
 
     internal void Warn(string message) => Logger.LogWarning(message);
 
+    private void ForgetResolvedTabs()
+    {
+        _resolvedTabs = null;
+        _resolvedTabsEntries = null;
+    }
+
     private bool TryGetCustomization(ConfigEntryBase entry, out EntryCustomization customization)
     {
-        if (!_customizations.TryGetValue(entry.Definition, out customization))
+        customization = null;
+        if (!_customizations.TryGetValue(entry.Definition, out List<EntryCustomization> candidates))
             return false;
 
-        if (ReferenceEquals(customization.Entry, entry))
-            return true;
-
-        // Registered with an entry that has this plugin's section and key but is not this plugin's entry.
-        if (!customization.WarnedForeign)
+        foreach (EntryCustomization candidate in candidates)
         {
-            customization.WarnedForeign = true;
-            Warn($"Config entry '{entry.Definition.Section}.{entry.Definition.Key}' customised for plugin '{PluginGuid}' does not belong to it. The customisation is ignored.");
+            if (ReferenceEquals(candidate.Entry, entry))
+            {
+                customization = candidate;
+                continue;
+            }
+
+            // Registered with an entry that has this plugin's section and key but is not this plugin's entry.
+            if (!candidate.WarnedForeign)
+            {
+                candidate.WarnedForeign = true;
+                Warn($"Config entry '{entry.Definition.Section}.{entry.Definition.Key}' customised for plugin '{PluginGuid}' does not belong to it. The customisation is ignored.");
+            }
         }
 
-        customization = null;
-        return false;
+        return customization != null;
     }
 
     private void Customize(ConfigEntryBase entry, Action<EntryCustomization> apply)
     {
-        if (!_customizations.TryGetValue(entry.Definition, out EntryCustomization customization) ||
-            !ReferenceEquals(customization.Entry, entry))
+        if (!_customizations.TryGetValue(entry.Definition, out List<EntryCustomization> candidates))
+            candidates = [];
+
+        EntryCustomization customization = candidates.Find(c => ReferenceEquals(c.Entry, entry));
+        if (customization == null)
         {
             customization = new EntryCustomization { Entry = entry };
+            candidates.Add(customization);
         }
 
         apply(customization);
 
         if (customization.IsEmpty)
+            candidates.Remove(customization);
+
+        if (candidates.Count == 0)
             _customizations.Remove(entry.Definition);
         else
-            _customizations[entry.Definition] = customization;
+            _customizations[entry.Definition] = candidates;
     }
 
     private bool CheckBelongs(ConfigEntryBase entry, IEnumerable<ConfigEntryBase> pluginEntries)

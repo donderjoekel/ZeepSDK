@@ -368,6 +368,87 @@ public class ModSettingsProfileTests
     }
 
     [Fact]
+    public void ForeignEntryRegisteredBeforePluginEntriesAreKnown_DoesNotReplaceOrClearTheOwnedCustomization()
+    {
+        var own = Bool("S", "Key");
+        var foreign = Bool("S", "Key");
+        var profile = NewProfile();
+
+        profile.SetLabel(own, "Mine", pluginEntries: null);
+        profile.SetEntryDrawer(own, (e, l) => new FakeDrawer($"custom|{l}"), pluginEntries: null);
+        profile.SetLabel(foreign, "Theirs", pluginEntries: null);
+        profile.SetEntryDrawer(foreign, (e, l) => new FakeDrawer("hijacked"), pluginEntries: null);
+
+        Assert.Equal("header:S, custom|Mine, sep, space", Build(profile, own));
+
+        profile.ClearLabel(foreign, pluginEntries: null);
+        profile.ClearEntryDrawer(foreign, pluginEntries: null);
+
+        Assert.Equal("header:S, custom|Mine, sep, space", Build(profile, own));
+    }
+
+    [Fact]
+    public void Tabs_ConfigurationRunsOncePerSetOfConfigEntries()
+    {
+        var a = Bool("A", "One");
+        var b = Bool("B", "Two");
+        var runs = 0;
+        var profile = NewProfile();
+        profile.ConfigureTabs(tabs =>
+        {
+            runs++;
+            tabs.Tab("Main", "A");
+        });
+
+        Build(profile, a);
+        Build(profile, a);
+        Assert.Equal(1, runs);
+
+        // A newly bound entry re-runs the callback so it can reference it.
+        Assert.Equal(
+            "tabs[Main: header:A, entry:A.One, sep, space], header:B, entry:B.Two, sep, space",
+            Build(profile, a, b));
+        Build(profile, b, a);
+        Assert.Equal(2, runs);
+
+        // Reconfiguring runs the new callback.
+        profile.ConfigureTabs(tabs => runs += 10);
+        Build(profile, a, b);
+        Assert.Equal(12, runs);
+    }
+
+    [Fact]
+    public void Tabs_ThrowingConfigurationRunsOnce()
+    {
+        var a = Bool("A", "One");
+        var runs = 0;
+        var profile = NewProfile();
+        profile.ConfigureTabs(_ =>
+        {
+            runs++;
+            throw new InvalidOperationException("boom");
+        });
+
+        Assert.Equal("header:A, entry:A.One, sep, space", Build(profile, a));
+        Assert.Equal("header:A, entry:A.One, sep, space", Build(profile, a));
+        Assert.Equal(1, runs);
+    }
+
+    [Fact]
+    public void Provider_DefaultDrawersAreNotAffectedByTabsCreatedOnTheSameBuild()
+    {
+        var general = Bool("General", "Enabled");
+        var profile = NewProfile();
+        profile.SetDrawersProvider(build =>
+        {
+            build.CreateTabContents(t => t.Tab("Main", "General"));
+            return build.CreateDefaultDrawers();
+        });
+
+        Assert.Equal("header:General, entry:General.Enabled, sep, space", Build(profile, general));
+    }
+
+    [Fact]
     public void NullEntry_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => NewProfile().SetLabel(null, "x", null));

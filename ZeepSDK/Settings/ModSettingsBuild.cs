@@ -25,9 +25,36 @@ internal sealed class ModSettingsBuild
     private readonly ModSettingsProfile _profile;
     private readonly IModSettingsDrawerKit _kit;
     private readonly HashSet<ConfigEntryBase> _pluginEntries = new();
-    private readonly HashSet<string> _tabbedSections = new(StringComparer.Ordinal);
-    private readonly HashSet<ConfigEntryBase> _tabbedEntries = new();
-    private IReadOnlyList<ModSettingsTabDefinition> _configuredTabs;
+    private TabPlacement _configured;
+
+    // Placed by CreateTabContents(configure); only CreateFlatSectionDrawers(excludeTabbed: true) leaves them out.
+    private readonly TabPlacement _composed = new();
+
+    private sealed class TabPlacement
+    {
+        public readonly HashSet<string> Sections = new(StringComparer.Ordinal);
+        public readonly HashSet<ConfigEntryBase> Entries = new();
+        public IReadOnlyList<ModSettingsTabDefinition> Tabs = [];
+
+        public void Add(IReadOnlyList<ModSettingsTabDefinition> tabs)
+        {
+            foreach (ModSettingsTabDefinition tab in tabs)
+            {
+                foreach (ModSettingsTabItem item in tab.Items)
+                {
+                    switch (item)
+                    {
+                        case ModSettingsTabSectionItem sectionItem:
+                            Sections.Add(sectionItem.SectionName);
+                            break;
+                        case ModSettingsTabEntryItem entryItem:
+                            Entries.Add(entryItem.Entry);
+                            break;
+                    }
+                }
+            }
+        }
+    }
 
     internal ModSettingsBuild(ModSettingsProfile profile, IEnumerable<ConfigEntryBase> pluginEntries, IModSettingsDrawerKit kit)
     {
@@ -44,17 +71,18 @@ internal sealed class ModSettingsBuild
     public IReadOnlyDictionary<string, IReadOnlyList<ConfigEntryBase>> EntriesBySection { get; }
 
     /// <summary>
-    /// The configured tabs (if any), followed by every section and entry not placed in a tab.
+    /// The configured tabs (if any), followed by every section and entry not placed in a configured tab.
+    /// Tabs created through <see cref="CreateTabContents(Action{ModSettingsTabsBuilder})"/> do not affect it.
     /// </summary>
     public IReadOnlyList<IZeepSettingsDrawer> CreateDefaultDrawers()
     {
         var drawers = new List<IZeepSettingsDrawer>();
 
-        IReadOnlyList<ModSettingsTabDefinition> tabs = ResolveConfiguredTabs();
-        if (tabs.Count > 0)
-            drawers.Add(_kit.Tabs(CreateTabContents(tabs)));
+        TabPlacement configured = ResolveConfiguredTabs();
+        if (configured.Tabs.Count > 0)
+            drawers.Add(_kit.Tabs(CreateTabContents(configured)));
 
-        drawers.AddRange(CreateFlatSectionDrawers(excludeTabbed: true));
+        AppendFlatSections(drawers, configured, composed: null);
         return drawers;
     }
 
@@ -79,17 +107,11 @@ internal sealed class ModSettingsBuild
     /// </param>
     public IReadOnlyList<IZeepSettingsDrawer> CreateFlatSectionDrawers(bool excludeTabbed)
     {
-        if (excludeTabbed)
-            ResolveConfiguredTabs();
-
         var drawers = new List<IZeepSettingsDrawer>();
-        foreach ((string section, IReadOnlyList<ConfigEntryBase> entries) in EntriesBySection)
-        {
-            if (excludeTabbed && _tabbedSections.Contains(section))
-                continue;
-
-            AppendSection(drawers, section, entries, excludeTabbed ? _tabbedEntries : null);
-        }
+        if (excludeTabbed)
+            AppendFlatSections(drawers, ResolveConfiguredTabs(), _composed);
+        else
+            AppendFlatSections(drawers, configured: null, composed: null);
 
         return drawers;
     }
@@ -102,58 +124,52 @@ internal sealed class ModSettingsBuild
         if (configure == null)
             throw new ArgumentNullException(nameof(configure));
 
-        return CreateTabContents(RunTabsBuilder(configure));
-    }
-
-    private IReadOnlyList<ModSettingsTabDefinition> ResolveConfiguredTabs()
-    {
-        if (_configuredTabs != null)
-            return _configuredTabs;
-
-        _configuredTabs = [];
-        Action<ModSettingsTabsBuilder> configure = _profile.TabsConfiguration;
-        if (configure == null)
-            return _configuredTabs;
-
-        try
-        {
-            _configuredTabs = RunTabsBuilder(configure);
-        }
-        catch (Exception ex)
-        {
-            _profile.ReportError($"The mod settings tab configuration of '{PluginGuid}' failed; showing sections without tabs.", ex);
-        }
-
-        return _configuredTabs;
-    }
-
-    private IReadOnlyList<ModSettingsTabDefinition> RunTabsBuilder(Action<ModSettingsTabsBuilder> configure)
-    {
         var builder = new ModSettingsTabsBuilder(EntriesBySection, PluginGuid);
         configure(builder);
-        IReadOnlyList<ModSettingsTabDefinition> tabs = builder.Build();
 
-        foreach (ModSettingsTabDefinition tab in tabs)
-        {
-            foreach (ModSettingsTabItem item in tab.Items)
-            {
-                switch (item)
-                {
-                    case ModSettingsTabSectionItem sectionItem:
-                        _tabbedSections.Add(sectionItem.SectionName);
-                        break;
-                    case ModSettingsTabEntryItem entryItem:
-                        _tabbedEntries.Add(entryItem.Entry);
-                        break;
-                }
-            }
-        }
-
-        return tabs;
+        var placement = new TabPlacement { Tabs = builder.Build() };
+        placement.Add(placement.Tabs);
+        _composed.Add(placement.Tabs);
+        return CreateTabContents(placement);
     }
 
-    private List<ModSettingsTabContent> CreateTabContents(IReadOnlyList<ModSettingsTabDefinition> tabs)
+    private TabPlacement ResolveConfiguredTabs()
     {
+        if (_configured != null)
+            return _configured;
+
+        _configured = new TabPlacement { Tabs = _profile.ResolveTabs(EntriesBySection, _pluginEntries) };
+        _configured.Add(_configured.Tabs);
+        return _configured;
+    }
+
+    private void AppendFlatSections(List<IZeepSettingsDrawer> drawers, TabPlacement configured, TabPlacement composed)
+    {
+        HashSet<ConfigEntryBase> excludedEntries = null;
+        if (configured != null || composed != null)
+        {
+            excludedEntries = new HashSet<ConfigEntryBase>();
+            if (configured != null)
+                excludedEntries.UnionWith(configured.Entries);
+            if (composed != null)
+                excludedEntries.UnionWith(composed.Entries);
+        }
+
+        foreach ((string section, IReadOnlyList<ConfigEntryBase> entries) in EntriesBySection)
+        {
+            if ((configured != null && configured.Sections.Contains(section)) ||
+                (composed != null && composed.Sections.Contains(section)))
+            {
+                continue;
+            }
+
+            AppendSection(drawers, section, entries, excludedEntries);
+        }
+    }
+
+    private List<ModSettingsTabContent> CreateTabContents(TabPlacement placement)
+    {
+        IReadOnlyList<ModSettingsTabDefinition> tabs = placement.Tabs;
         var contents = new List<ModSettingsTabContent>(tabs.Count);
         foreach (ModSettingsTabDefinition tab in tabs)
         {
@@ -164,7 +180,7 @@ internal sealed class ModSettingsBuild
                 {
                     case ModSettingsTabSectionItem sectionItem:
                         if (EntriesBySection.TryGetValue(sectionItem.SectionName, out IReadOnlyList<ConfigEntryBase> entries))
-                            AppendSection(drawers, sectionItem.SectionName, entries, _tabbedEntries);
+                            AppendSection(drawers, sectionItem.SectionName, entries, placement.Entries);
                         break;
 
                     case ModSettingsTabEntryItem entryItem:
