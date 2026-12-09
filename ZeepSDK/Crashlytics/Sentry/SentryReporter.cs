@@ -37,6 +37,12 @@ internal sealed class SentryReporterOptions
     public Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
     public Func<string> EventIdFactory { get; set; } = () => Guid.NewGuid().ToString("N");
     public Action<string> LogWarning { get; set; }
+
+    /// <summary>One line per report sent, so players' logs show whether reporting works.</summary>
+    public Action<string> LogInfo { get; set; }
+
+    /// <summary>Why a report was not queued or sent; noisy, so meant for debug logging.</summary>
+    public Action<string> LogDebug { get; set; }
 }
 
 /// <summary>
@@ -324,6 +330,7 @@ internal sealed class SentryReporter : IDisposable
 
         DateTimeOffset now = _options.Clock();
         string fingerprint = Fingerprint(values);
+        string summary = Summarize(values);
 
         Dictionary<string, string> tags;
         Dictionary<string, Dictionary<string, object>> contexts;
@@ -355,9 +362,22 @@ internal sealed class SentryReporter : IDisposable
         lock (_queueLock)
         {
             // Checked under the queue lock so events rejected for a full queue do not use up the limits.
-            if (_disposed || _queue.Count >= _options.MaxQueuedEvents || !PassesLimits(fingerprint, now))
+            if (_disposed)
                 return false;
 
+            if (_queue.Count >= _options.MaxQueuedEvents)
+            {
+                Debug($"Dropped crash report ({summary}): queue full");
+                return false;
+            }
+
+            if (!PassesLimits(fingerprint, now))
+            {
+                Debug($"Dropped crash report ({summary}): duplicate within {_options.DuplicateWindow.TotalSeconds:0}s or session limit reached");
+                return false;
+            }
+
+            Debug($"Queued crash report {sentryEvent.EventId} ({summary})");
             _queue.Enqueue(sentryEvent);
             Monitor.PulseAll(_queueLock);
         }
@@ -479,7 +499,10 @@ internal sealed class SentryReporter : IDisposable
     private void SendOne(SentryEvent sentryEvent)
     {
         if (_disposed || !HasConsent())
+        {
+            Debug($"Dropped crash report {sentryEvent.EventId}: reporter stopped or consent withdrawn");
             return;
+        }
 
         DateTimeOffset now = _options.Clock();
 
@@ -506,6 +529,7 @@ internal sealed class SentryReporter : IDisposable
             return;
 
         SentryTransportResult result;
+        Debug($"Sending crash report {sentryEvent.EventId} ({envelope.Length} bytes) to {_options.Dsn.EnvelopeUri.Host}");
         try
         {
             result = _options.Transport.Send(_options.Dsn, envelope);
@@ -519,6 +543,7 @@ internal sealed class SentryReporter : IDisposable
 
         if (result.IsSuccess)
         {
+            Info($"Crash report {sentryEvent.EventId} sent (HTTP {result.StatusCode})");
             _consecutiveFailures = 0;
             if (result.RetryAfter.HasValue)
                 _sendingBlockedUntil = _options.Clock() + result.RetryAfter.Value;
@@ -565,6 +590,36 @@ internal sealed class SentryReporter : IDisposable
         catch
         {
             return false;
+        }
+    }
+
+    private static string Summarize(List<SentryException> values)
+    {
+        SentryException outermost = values[values.Count - 1];
+        return $"{outermost.Type}: {outermost.Value}";
+    }
+
+    private void Info(string message)
+    {
+        try
+        {
+            _options.LogInfo?.Invoke(message);
+        }
+        catch
+        {
+            // Logging must never break the caller.
+        }
+    }
+
+    private void Debug(string message)
+    {
+        try
+        {
+            _options.LogDebug?.Invoke(message);
+        }
+        catch
+        {
+            // Logging must never break the caller.
         }
     }
 

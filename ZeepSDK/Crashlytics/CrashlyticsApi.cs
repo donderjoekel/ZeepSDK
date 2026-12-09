@@ -237,6 +237,8 @@ public static class CrashlyticsApi
                 SdkName = ClientName,
                 SdkVersion = MyPluginInfo.PLUGIN_VERSION,
                 LogWarning = message => _logger.LogWarning(message),
+                LogInfo = message => _logger.LogInfo(message),
+                LogDebug = message => _logger.LogDebug(message),
             });
 
             reporter.SetUser(new SentryUser
