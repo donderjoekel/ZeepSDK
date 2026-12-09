@@ -10,7 +10,7 @@ namespace ZeepSDK.Extensions;
 public static class ResultExtensions
 {
     /// <summary>
-    /// Notifies all ExceptionalErrors to Bugsnag
+    /// Notifies all ExceptionalErrors to crashlytics
     /// </summary>
     /// <param name="result"></param>
     public static void NotifyErrors(this ResultBase result)

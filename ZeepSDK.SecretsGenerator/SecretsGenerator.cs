@@ -15,20 +15,23 @@ public class SecretsGenerator : IIncrementalGenerator
                                          {
                                              internal static class Secrets
                                              {
-                                                 internal static string Bugsnag = %BUGSNAG%;
+                                                 internal static string SentryDsn = %SENTRY_DSN%;
                                              }
                                          }
                                          """;
     
     
+    private static readonly System.Text.RegularExpressions.Regex LegacySecret =
+        new(@"^([a-zA-Z][a-zA-Z0-9+.-]*://[^:@/]+):[^@/]*@");
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var buildOptions = context.AnalyzerConfigOptionsProvider
             .Select((provider, _) =>
             {
                 provider.GlobalOptions.TryGetValue(
-                    "build_property.BugsnagKey", out var value);
-                return value ?? "NO KEY DEFINED";
+                    "build_property.SentryDsn", out var value);
+                return value ?? string.Empty;
             });
 
         context.RegisterSourceOutput(buildOptions, Generate);
@@ -36,9 +39,10 @@ public class SecretsGenerator : IIncrementalGenerator
 
     private void Generate(SourceProductionContext context, string envValue)
     {
+        envValue = LegacySecret.Replace(envValue, "$1@");
         string escapedValue = SymbolDisplay.FormatLiteral(envValue, quote: true);
         context.AddSource(
             "Secrets.g.cs",
-            SourceText.From(SecretsSource.Replace("%BUGSNAG%", escapedValue), Encoding.UTF8));
+            SourceText.From(SecretsSource.Replace("%SENTRY_DSN%", escapedValue), Encoding.UTF8));
     }
 }

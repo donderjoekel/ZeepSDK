@@ -49,7 +49,7 @@ jobs:
           version: ${{ env.VERSION }}
 
       - name: Publish
-        run: dotnet publish "${{ steps.csproj.outputs.csproj_path }}" -c Release --artifacts-path "C:\out" /p:BugsnagKey="${{ secrets.BUGSNAG_KEY }}"
+        run: dotnet publish "${{ steps.csproj.outputs.csproj_path }}" -c Release --artifacts-path "C:\out" /p:SentryDsn="${{ secrets.SENTRY_DSN }}"
 
       - name: Verify publish output
         shell: pwsh

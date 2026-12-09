@@ -4,7 +4,6 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
-using BugsnagUnity;
 using HarmonyLib;
 using Steamworks;
 using UnityEngine;
@@ -50,7 +49,7 @@ namespace ZeepSDK
             ToggleMenuBarKey =
                 Config.Bind("General", "Toggle Menu Bar Key", KeyCode.None, "The key to toggle the menu bar");
             ConsentToCrashlytics = Config.Bind("General", "Crashlytics Enabled", false,
-                "Opt in to sending crash reports, Steam identity, and installed mod versions to Bugsnag");
+                "Opt in to sending crash reports, Steam identity, and installed mod versions to a self-hosted error tracker run by the ZeepSDK maintainer");
             Theme = Config.Bind("General", "Theme", ZeepStyle.Orange, "The theme to use for displaying UI like these");
 
             Config.SaveOnConfigSet = true;

@@ -40,6 +40,15 @@
         <Compile Include="..\ZeepSDK\Communication\ComSender.cs" Link="Source\ComSender.cs" />
         <Compile Include="..\ZeepSDK\Communication\IComReceiver.cs" Link="Source\IComReceiver.cs" />
         <Compile Include="..\ZeepSDK\Communication\IComSender.cs" Link="Source\IComSender.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\BreadcrumbBuffer.cs" Link="Source\Crashlytics\BreadcrumbBuffer.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\EventEnrichment.cs" Link="Source\Crashlytics\EventEnrichment.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\ISentryTransport.cs" Link="Source\Crashlytics\ISentryTransport.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\SentryDsn.cs" Link="Source\Crashlytics\SentryDsn.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\SentryEnvelope.cs" Link="Source\Crashlytics\SentryEnvelope.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\SentryEvent.cs" Link="Source\Crashlytics\SentryEvent.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\SentryExceptionFactory.cs" Link="Source\Crashlytics\SentryExceptionFactory.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\SentryReporter.cs" Link="Source\Crashlytics\SentryReporter.cs" />
+        <Compile Include="..\ZeepSDK\Crashlytics\Sentry\SentryStackTraceParser.cs" Link="Source\Crashlytics\SentryStackTraceParser.cs" />
         <Compile Include="..\ZeepSDK\Extensions\StringBuilderExtensions.cs" Link="Source\StringBuilderExtensions.cs" />
         <Compile Include="..\ZeepSDK\Level\CsvZeepBlock.cs" Link="Source\CsvZeepBlock.cs" />
         <Compile Include="..\ZeepSDK\Level\CsvZeepLevel.cs" Link="Source\CsvZeepLevel.cs" />

@@ -4,7 +4,6 @@ using System.IO;
 using System.Text;
 using BepInEx;
 using BepInEx.Logging;
-using BugsnagUnity;
 using Newtonsoft.Json;
 using ZeepSDK.Crashlytics;
 using ZeepSDK.External.Newtonsoft.Json.UnityConverters;
