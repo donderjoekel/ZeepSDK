@@ -10,7 +10,6 @@ using UnityEngine;
 using ZeepSDK.BugReporting.Patches;
 using ZeepSDK.Crashlytics.Sentry;
 using ZeepSDK.External.Cysharp.Threading.Tasks;
-using ZeepSDK.External.Cysharp.Threading.Tasks.Triggers;
 using ZeepSDK.UI;
 using ZeepSDK.Utilities;
 
@@ -430,9 +429,23 @@ public static class CrashlyticsApi
         };
     }
 
+    private static bool IsStartupPanelShowing(OpenUIOnStart instance)
+    {
+        // A destroyed instance (scene change) compares equal to null; nothing is showing then.
+        if (instance == null)
+            return false;
+
+        return (instance.modPanel != null && instance.modPanel.activeInHierarchy) ||
+               (instance.epilepsyPanel != null && instance.epilepsyPanel.activeInHierarchy);
+    }
+
     private static async UniTask ShowCrashlyticsConsent(OpenUIOnStart instance)
     {
-        await instance.modPanel.GetAsyncDisableTrigger().OnDisableAsync();
+        // The mod and epilepsy panels only open on some launches (e.g. the first run, or when the
+        // "show again" toggle is on). Waiting for the mod panel's OnDisable hangs forever when it never
+        // opened, so wait one frame for Start to settle, then until neither panel is showing.
+        await UniTask.NextFrame();
+        await UniTask.WaitUntil(() => !IsStartupPanelShowing(instance));
 
         if (!_initialized || PlayerPrefs.GetInt(NoticeSeenKey, 0) != 0)
             return;
