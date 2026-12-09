@@ -110,7 +110,6 @@ internal static class SentryRateLimit
 
         if (!string.IsNullOrWhiteSpace(sentryRateLimits))
         {
-            // "<seconds>:<categories>:<scope>[:...], ..." where an empty category list means all categories.
             foreach (string limit in sentryRateLimits.Split(','))
             {
                 string[] parts = limit.Trim().Split(':');

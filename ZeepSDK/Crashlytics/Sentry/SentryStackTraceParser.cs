@@ -15,8 +15,6 @@ internal static class SentryStackTraceParser
 {
     public const int MaxFrames = 250;
 
-    // Matches both Mono exception traces ("  at Ns.Type.Method (args) [0x00000] in <hash>:0")
-    // and Unity log traces ("Ns.Type:Method (args) (at path/File.cs:12)"). Same pattern Bugsnag used.
     private static readonly Regex LineRegex = new(
         @"(?:\s*at\s)?(?<method>(?:\(.*\)\s)?[^()]+)(?<methodargs>\([^()]*?\))(?:\s(?:\[.*\]\s*in\s|\(at\s*\s*)(?<file>.*):(?<linenumber>\d+))?",
         RegexOptions.Compiled,
@@ -57,7 +55,6 @@ internal static class SentryStackTraceParser
             if (string.IsNullOrWhiteSpace(line))
                 continue;
 
-            // Separators the runtime inserts between rethrown sections.
             string trimmed = line.Trim();
             if (trimmed.StartsWith("---", StringComparison.Ordinal))
                 continue;
@@ -132,8 +129,6 @@ internal static class SentryStackTraceParser
     {
         string withoutWrapper = WrapperPrefix.Replace(raw, string.Empty).Trim();
 
-        // Split "Ns.Type.Method(args)" or Unity's "Ns.Type:Method (args)" into module and function,
-        // ignoring separators inside generic/DMD angle brackets and the argument list.
         int argsStart = IndexOfTopLevel(withoutWrapper, '(');
         string name = argsStart >= 0 ? withoutWrapper.Substring(0, argsStart).TrimEnd() : withoutWrapper;
         string args = argsStart >= 0 ? withoutWrapper.Substring(argsStart) : string.Empty;
@@ -203,7 +198,6 @@ internal static class SentryStackTraceParser
         newestFirst.Reverse();
         if (newestFirst.Count > MaxFrames)
         {
-            // Keep the frames closest to the throw site.
             newestFirst.RemoveRange(0, newestFirst.Count - MaxFrames);
         }
 
@@ -223,7 +217,6 @@ internal static class SentryStackTraceParser
         }
         catch
         {
-            // Dynamic methods can throw when asked for their parameters.
         }
 
         builder.Append(')');

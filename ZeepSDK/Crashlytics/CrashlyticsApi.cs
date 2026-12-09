@@ -209,7 +209,6 @@ public static class CrashlyticsApi
             return;
         }
 
-        // Reports carry the player's Steam identity; never send them unencrypted.
         if (dsn.EnvelopeUri.Scheme != Uri.UriSchemeHttps)
         {
             _logger.LogWarning("Crash reporting is disabled: the configured DSN does not use HTTPS");
@@ -271,7 +270,6 @@ public static class CrashlyticsApi
             reporter.AddEnricher(sentryEvent => EventEnrichment.AddAssemblies(sentryEvent));
             reporter.AddEnricher(HarmonyPatchMetadata.Enrich);
 
-            // The release is the version of the mod the error came from, falling back to the game version.
             Dictionary<System.Reflection.Assembly, ModInfo> modsByAssembly = CollectModsByAssembly();
             reporter.AddEnricher(sentryEvent => EventEnrichment.ApplyCulprit(
                 sentryEvent,
@@ -285,7 +283,6 @@ public static class CrashlyticsApi
         }
         catch (Exception e)
         {
-            // The worker thread starts in the constructor; don't leave it parked forever.
             if (!ReferenceEquals(_reporter, reporter))
                 reporter?.Dispose();
 
@@ -360,7 +357,6 @@ public static class CrashlyticsApi
 
     private static void OnLogMessageReceived(string condition, string stackTrace, LogType type)
     {
-        // Our own warnings can end up in the Unity log; never report about reporting.
         if (_isReporting)
             return;
 
@@ -383,7 +379,6 @@ public static class CrashlyticsApi
         }
         catch
         {
-            // Never throw from a log callback.
         }
         finally
         {
@@ -406,13 +401,11 @@ public static class CrashlyticsApi
             string level = args.IsTerminating ? SentryLevel.Fatal : SentryLevel.Error;
             reporter.CaptureException(exception, false, "AppDomain.UnhandledException", level);
 
-            // Flush even when this event was rejected, so reports queued earlier still get their chance.
             if (args.IsTerminating)
                 reporter.Flush(TerminatingFlushTimeout);
         }
         catch
         {
-            // Never throw from an unhandled exception handler.
         }
         finally
         {
@@ -433,7 +426,6 @@ public static class CrashlyticsApi
 
     private static bool IsStartupPanelShowing(OpenUIOnStart instance)
     {
-        // A destroyed instance (scene change) compares equal to null; nothing is showing then.
         if (instance == null)
             return false;
 
@@ -443,9 +435,7 @@ public static class CrashlyticsApi
 
     private static async UniTask ShowCrashlyticsConsent(OpenUIOnStart instance)
     {
-        // The mod and epilepsy panels only open on some launches (e.g. the first run, or when the
-        // "show again" toggle is on). Waiting for the mod panel's OnDisable hangs forever when it never
-        // opened, so wait one frame for Start to settle, then until neither panel is showing.
+        // The start-up panels only open on some launches, so waiting for their OnDisable could hang forever.
         await UniTask.NextFrame();
         await UniTask.WaitUntil(() => !IsStartupPanelShowing(instance));
 

@@ -39,7 +39,6 @@ internal static class HarmonyPatchMetadata
         }
         catch
         {
-            // Never break crash report delivery because of enrichment failures.
         }
     }
 

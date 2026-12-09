@@ -542,7 +542,6 @@ public sealed class SentryReporterTests
         Assert.False(reporter.CaptureUnityException("Exception: b", "", false, "unity.log"));
         reporter.ProcessPending();
 
-        // "b" was dropped for the full queue, so it is neither deduplicated nor counted.
         Assert.True(reporter.CaptureUnityException("Exception: b", "", false, "unity.log"));
     }
 
@@ -556,7 +555,6 @@ public sealed class SentryReporterTests
         reporter.ProcessPending();
         Assert.Equal(1, _transport.Calls);
 
-        // While paused, new reports wait in the queue instead of being discarded.
         _now += TimeSpan.FromSeconds(30);
         reporter.CaptureUnityException("Exception: 2", "", false, "unity.log");
         reporter.ProcessPending();
@@ -615,7 +613,6 @@ public sealed class SentryReporterTests
         Send(reporter, "2");
         Assert.Equal(2, _transport.Calls);
 
-        // The second failure doubles the backoff to 60 seconds; "3" waits in the queue meanwhile.
         _now += TimeSpan.FromSeconds(31);
         Send(reporter, "3");
         Assert.Equal(2, _transport.Calls);
@@ -705,7 +702,6 @@ public sealed class SentryReporterTests
         Assert.True(reporter.Flush(TimeSpan.FromSeconds(5)));
         reporter.CaptureUnityException("Exception: 2", "", false, "unity.log");
 
-        // The clock is frozen inside the 30 s backoff, so the worker must leave "2" queued.
         Assert.False(reporter.Flush(TimeSpan.FromMilliseconds(300)));
         Assert.Equal(1, _transport.Calls);
         Assert.Equal(1, reporter.QueuedCount);
@@ -831,7 +827,6 @@ public sealed class EventEnrichmentTests
 
         List<(string TypeName, string MethodName)> originals = EventEnrichment.CollectDmdOriginals(sentryEvent);
 
-        // Frames are oldest first, so the outermost DMD frame comes first.
         Assert.Equal(new List<(string, string)> { ("GameManager", "Update"), ("Race.Track", "Finish") }, originals);
     }
 
@@ -852,7 +847,6 @@ public sealed class EventEnrichmentTests
             [typeof(System.Xml.XmlDocument).Assembly] = otherMod,
         };
 
-        // Outer exception: thrown in Other.Caller. Inner (root cause): Tests.Feature called by Other, threw in the game.
         SentryEvent sentryEvent = new()
         {
             Exception = new SentryExceptionList

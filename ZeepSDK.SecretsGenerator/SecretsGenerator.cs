@@ -31,7 +31,6 @@ public class SecretsGenerator : IIncrementalGenerator
             {
                 provider.GlobalOptions.TryGetValue(
                     "build_property.SentryDsn", out var value);
-                // An empty DSN (local and pull request builds) disables crash reporting.
                 return value ?? string.Empty;
             });
 
@@ -40,7 +39,6 @@ public class SecretsGenerator : IIncrementalGenerator
 
     private void Generate(SourceProductionContext context, string envValue)
     {
-        // Only the public key is needed; never embed a legacy "public:secret" secret in the shipped DLL.
         envValue = LegacySecret.Replace(envValue, "$1@");
         string escapedValue = SymbolDisplay.FormatLiteral(envValue, quote: true);
         context.AddSource(

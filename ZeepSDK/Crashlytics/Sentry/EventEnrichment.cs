@@ -109,7 +109,6 @@ internal static class EventEnrichment
 
         resolveType ??= ResolveLoadedType;
 
-        // Values are innermost first; frames are oldest first, so walk each list backwards.
         foreach (SentryException exception in sentryEvent.Exception.Values)
         {
             List<SentryStackFrame> frames = exception?.StackTrace?.Frames;
@@ -156,7 +155,6 @@ internal static class EventEnrichment
         if (string.IsNullOrEmpty(module))
             return null;
 
-        // Drop generic argument lists such as "[T]" so "Ns.Type`1" can be looked up.
         string candidate = GenericArguments.Replace(module, string.Empty);
         while (!string.IsNullOrEmpty(candidate))
         {
@@ -164,7 +162,6 @@ internal static class EventEnrichment
             if (type != null)
                 return type;
 
-            // Walk outwards: "Ns.Outer+Inner" -> "Ns.Outer" -> "Ns".
             int index = candidate.LastIndexOfAny(['.', '+']);
             if (index <= 0)
                 return null;
@@ -195,7 +192,6 @@ internal static class EventEnrichment
                 }
                 catch
                 {
-                    // Dynamic or broken assemblies can throw; skip them.
                 }
             }
 

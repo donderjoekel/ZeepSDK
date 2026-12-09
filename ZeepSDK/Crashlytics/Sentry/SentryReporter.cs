@@ -66,7 +66,6 @@ internal sealed class SentryReporter : IDisposable
     private int _eventsThisSession;
     private int _inFlight;
     private int _consecutiveFailures;
-    // Only touched by the sending thread (the worker, or the ProcessPending caller).
     private DateTimeOffset _sendingBlockedUntil = DateTimeOffset.MinValue;
     private volatile bool _disposed;
 
@@ -257,7 +256,6 @@ internal sealed class SentryReporter : IDisposable
         {
             ProcessPending();
 
-            // Events stay queued while sending is paused, so this flush did not finish them all.
             return QueuedCount == 0;
         }
 
@@ -361,7 +359,6 @@ internal sealed class SentryReporter : IDisposable
 
         lock (_queueLock)
         {
-            // Checked under the queue lock so events rejected for a full queue do not use up the limits.
             if (_disposed)
                 return false;
 
@@ -415,7 +412,6 @@ internal sealed class SentryReporter : IDisposable
 
     private static string Fingerprint(List<SentryException> values)
     {
-        // Every exception in the chain counts, so different root causes from one throw site stay distinct.
         return string.Join("\n", values.Select(value =>
         {
             SentryStackFrame top = value.StackTrace?.Frames.LastOrDefault();
@@ -430,8 +426,6 @@ internal sealed class SentryReporter : IDisposable
             SentryEvent sentryEvent;
             lock (_queueLock)
             {
-                // Leave events queued (bounded by MaxQueuedEvents) while a rate limit or backoff is active,
-                // instead of taking and discarding them. Dispose and ClearPending pulse to end the wait.
                 while (!_disposed)
                 {
                     if (_queue.Count == 0)
@@ -474,7 +468,6 @@ internal sealed class SentryReporter : IDisposable
         if (remaining <= TimeSpan.Zero)
             return false;
 
-        // Cap each wait so the loop re-checks regularly; Monitor.Wait also rejects huge timeouts.
         if (remaining > TimeSpan.FromMinutes(1))
             remaining = TimeSpan.FromMinutes(1);
         return true;
@@ -524,7 +517,6 @@ internal sealed class SentryReporter : IDisposable
 
         byte[] envelope = SentryEnvelope.Serialize(sentryEvent, _options.Dsn, now);
 
-        // Consent can be revoked while enrichment runs; check once more right before the network call.
         if (_disposed || !HasConsent())
             return;
 
@@ -563,8 +555,6 @@ internal sealed class SentryReporter : IDisposable
             return;
         }
 
-        // A malformed event (400, 413, ...) is dropped without slowing down later ones; auth problems,
-        // server errors and network failures back off exponentially.
         bool isClientError = result.StatusCode >= 400 && result.StatusCode < 500 &&
                              result.StatusCode != 401 && result.StatusCode != 403;
         if (!isClientError)
@@ -607,7 +597,6 @@ internal sealed class SentryReporter : IDisposable
         }
         catch
         {
-            // Logging must never break the caller.
         }
     }
 
@@ -619,7 +608,6 @@ internal sealed class SentryReporter : IDisposable
         }
         catch
         {
-            // Logging must never break the caller.
         }
     }
 
@@ -631,7 +619,6 @@ internal sealed class SentryReporter : IDisposable
         }
         catch
         {
-            // Logging must never break the caller.
         }
     }
 
