@@ -92,6 +92,63 @@ internal static class EventEnrichment
         return originals;
     }
 
+    /// <summary>
+    /// Finds the mod the error most likely came from: starting with the innermost exception (the root cause)
+    /// and walking from the throw site outwards, the first frame whose type lives in a mod's assembly wins.
+    /// Returns null when no frame belongs to a mod.
+    /// </summary>
+    public static ModInfo FindCulprit(
+        SentryEvent sentryEvent,
+        Func<Assembly, ModInfo> modForAssembly,
+        Func<string, Type> resolveType = null)
+    {
+        if (modForAssembly == null || sentryEvent?.Exception?.Values == null)
+            return null;
+
+        resolveType ??= ResolveLoadedType;
+
+        // Values are innermost first; frames are oldest first, so walk each list backwards.
+        foreach (SentryException exception in sentryEvent.Exception.Values)
+        {
+            List<SentryStackFrame> frames = exception?.StackTrace?.Frames;
+            if (frames == null)
+                continue;
+
+            for (int i = frames.Count - 1; i >= 0; i--)
+            {
+                Type type = ResolveFrameType(frames[i]?.Module, resolveType);
+                if (type == null)
+                    continue;
+
+                ModInfo mod = modForAssembly(type.Assembly);
+                if (mod != null)
+                    return mod;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Uses the culprit mod's version as the release (<c>&lt;guid&gt;@&lt;version&gt;</c>) and tags the event
+    /// with it. Leaves the event untouched, keeping the fallback release, when there is no culprit.
+    /// </summary>
+    public static void ApplyCulprit(SentryEvent sentryEvent, ModInfo mod)
+    {
+        if (sentryEvent == null || mod == null || string.IsNullOrEmpty(mod.Guid))
+            return;
+
+        string release = string.IsNullOrEmpty(mod.Version) ? mod.Guid : $"{mod.Guid}@{mod.Version}";
+        sentryEvent.Release = release;
+        sentryEvent.Tags ??= new Dictionary<string, string>();
+        sentryEvent.Tags["release"] = release;
+        sentryEvent.Tags["mod"] = mod.Guid;
+        if (!string.IsNullOrEmpty(mod.Name))
+            sentryEvent.Tags["mod_name"] = mod.Name;
+        if (!string.IsNullOrEmpty(mod.Version))
+            sentryEvent.Tags["mod_version"] = mod.Version;
+    }
+
     private static Type ResolveFrameType(string module, Func<string, Type> resolveType)
     {
         if (string.IsNullOrEmpty(module))
@@ -142,4 +199,21 @@ internal static class EventEnrichment
             return null;
         });
     }
+}
+
+/// <summary>
+/// A loaded mod, as far as crash reports care.
+/// </summary>
+internal sealed class ModInfo
+{
+    public ModInfo(string guid, string name, string version)
+    {
+        Guid = guid;
+        Name = name;
+        Version = version;
+    }
+
+    public string Guid { get; }
+    public string Name { get; }
+    public string Version { get; }
 }

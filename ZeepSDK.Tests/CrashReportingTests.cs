@@ -727,6 +727,123 @@ public sealed class EventEnrichmentTests
         Assert.Equal(new List<(string, string)> { ("GameManager", "Update"), ("Race.Track", "Finish") }, originals);
     }
 
+    [Fact]
+    public void CulpritIsFirstModFrameFromThrowSiteOfRootCause()
+    {
+        ModInfo testMod = new("com.example.tests", "Tests", "1.2.3");
+        ModInfo otherMod = new("com.example.other", "Other", "9.9.9");
+        Dictionary<string, Type> types = new()
+        {
+            ["Game.Manager"] = typeof(string),          // not a mod
+            ["Tests.Feature"] = typeof(EventEnrichmentTests),
+            ["Other.Caller"] = typeof(System.Xml.XmlDocument),
+        };
+        Dictionary<System.Reflection.Assembly, ModInfo> mods = new()
+        {
+            [typeof(EventEnrichmentTests).Assembly] = testMod,
+            [typeof(System.Xml.XmlDocument).Assembly] = otherMod,
+        };
+
+        // Outer exception: thrown in Other.Caller. Inner (root cause): Tests.Feature called by Other, threw in the game.
+        SentryEvent sentryEvent = new()
+        {
+            Exception = new SentryExceptionList
+            {
+                Values =
+                [
+                    new SentryException { StackTrace = Trace("Other.Caller", "Tests.Feature", "Game.Manager") },
+                    new SentryException { StackTrace = Trace("Other.Caller") },
+                ],
+            },
+        };
+
+        ModInfo culprit = EventEnrichment.FindCulprit(
+            sentryEvent,
+            assembly => mods.TryGetValue(assembly, out ModInfo mod) ? mod : null,
+            name => types.TryGetValue(name, out Type type) ? type : null);
+
+        Assert.Same(testMod, culprit);
+    }
+
+    [Fact]
+    public void AppliesCulpritAsReleaseAndTags()
+    {
+        SentryEvent sentryEvent = new() { Release = "18.10.2087", Tags = new() { ["release"] = "18.10.2087" } };
+
+        EventEnrichment.ApplyCulprit(sentryEvent, new ModInfo("com.example.mod", "Example", "1.2.3"));
+
+        Assert.Equal("com.example.mod@1.2.3", sentryEvent.Release);
+        Assert.Equal("com.example.mod@1.2.3", sentryEvent.Tags["release"]);
+        Assert.Equal("com.example.mod", sentryEvent.Tags["mod"]);
+        Assert.Equal("Example", sentryEvent.Tags["mod_name"]);
+        Assert.Equal("1.2.3", sentryEvent.Tags["mod_version"]);
+    }
+
+    [Fact]
+    public void KeepsFallbackReleaseWithoutCulprit()
+    {
+        SentryEvent sentryEvent = EventWithFrames(SentryStackTraceParser.ParseLine("at Game.Manager.Update () [0x0] in <x>:0"));
+        sentryEvent.Release = "18.10.2087";
+        sentryEvent.Tags["release"] = "18.10.2087";
+
+        ModInfo culprit = EventEnrichment.FindCulprit(sentryEvent, _ => null, _ => typeof(string));
+        EventEnrichment.ApplyCulprit(sentryEvent, culprit);
+
+        Assert.Null(culprit);
+        Assert.Equal("18.10.2087", sentryEvent.Release);
+        Assert.Equal("18.10.2087", sentryEvent.Tags["release"]);
+        Assert.False(sentryEvent.Tags.ContainsKey("mod"));
+    }
+
+    [Fact]
+    public void CulpritReleaseIsSerialized()
+    {
+        using SentryReporterHarness harness = new();
+        harness.Reporter.AddEnricher(e => EventEnrichment.ApplyCulprit(e, new ModInfo("com.example.mod", "Example", "1.2.3")));
+
+        harness.Reporter.CaptureException(new Exception("x"), true, "notify");
+        harness.Reporter.ProcessPending();
+
+        Assert.Equal("com.example.mod@1.2.3", (string)harness.Payload["release"]);
+        Assert.Equal("com.example.mod@1.2.3", (string)harness.Payload["tags"]["release"]);
+    }
+
+    private static SentryStackTrace Trace(params string[] modulesOldestFirst)
+    {
+        return new SentryStackTrace
+        {
+            Frames = modulesOldestFirst.Select(m => new SentryStackFrame { Module = m, Function = "M()" }).ToList(),
+        };
+    }
+
+    private sealed class SentryReporterHarness : ISentryTransport, IDisposable
+    {
+        public SentryReporterHarness()
+        {
+            SentryDsn.TryParse("https://key@example.com/1", out SentryDsn dsn);
+            Reporter = new SentryReporter(new SentryReporterOptions
+            {
+                Dsn = dsn,
+                Transport = this,
+                HasConsent = () => true,
+                Release = "18.10.2087",
+                StartWorker = false,
+            });
+            Reporter.SetTag("release", "18.10.2087");
+        }
+
+        public SentryReporter Reporter { get; }
+        public JObject Payload { get; private set; }
+
+        public SentryTransportResult Send(SentryDsn dsn, byte[] envelope)
+        {
+            Payload = JObject.Parse(Encoding.UTF8.GetString(envelope).Split('\n')[2]);
+            return new SentryTransportResult(200, null, "{}");
+        }
+
+        public void Dispose() => Reporter.Dispose();
+    }
+
     private static SentryEvent EventWithFrames(params SentryStackFrame[] frames)
     {
         return new SentryEvent

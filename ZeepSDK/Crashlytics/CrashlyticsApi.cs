@@ -238,6 +238,13 @@ public static class CrashlyticsApi
             reporter.AddEnricher(sentryEvent => EventEnrichment.AddAssemblies(sentryEvent));
             reporter.AddEnricher(HarmonyPatchMetadata.Enrich);
 
+            // The release is the version of the mod the error came from, falling back to the game version.
+            Dictionary<System.Reflection.Assembly, ModInfo> modsByAssembly = CollectModsByAssembly();
+            reporter.AddEnricher(sentryEvent => EventEnrichment.ApplyCulprit(
+                sentryEvent,
+                EventEnrichment.FindCulprit(sentryEvent, assembly =>
+                    assembly != null && modsByAssembly.TryGetValue(assembly, out ModInfo mod) ? mod : null)));
+
             _reporter = reporter;
             Application.logMessageReceivedThreaded += OnLogMessageReceived;
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
@@ -265,6 +272,31 @@ public static class CrashlyticsApi
 
         reporter.ClearPending();
         reporter.Dispose();
+    }
+
+    private static Dictionary<System.Reflection.Assembly, ModInfo> CollectModsByAssembly()
+    {
+        Dictionary<System.Reflection.Assembly, ModInfo> mods = new();
+        foreach (BepInEx.PluginInfo plugin in Chainloader.PluginInfos.Values)
+        {
+            try
+            {
+                System.Reflection.Assembly assembly = plugin.Instance != null ? plugin.Instance.GetType().Assembly : null;
+                if (assembly == null || mods.ContainsKey(assembly))
+                    continue;
+
+                mods[assembly] = new ModInfo(
+                    plugin.Metadata.GUID,
+                    plugin.Metadata.Name,
+                    plugin.Metadata.Version?.ToString());
+            }
+            catch (Exception e)
+            {
+                _logger.LogWarning($"Failed to map mod {plugin?.Metadata?.GUID}: {e.Message}");
+            }
+        }
+
+        return mods;
     }
 
     private static Dictionary<string, object> CollectDeviceContext()
