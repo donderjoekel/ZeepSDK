@@ -185,6 +185,13 @@ public static class CrashlyticsApi
             return;
         }
 
+        // Reports carry the player's Steam identity; never send them unencrypted.
+        if (dsn.EnvelopeUri.Scheme != Uri.UriSchemeHttps)
+        {
+            _logger.LogWarning("Crash reporting is disabled: the configured DSN does not use HTTPS");
+            return;
+        }
+
         if (!SteamClient.IsValid || !SteamClient.IsLoggedOn)
         {
             _logger.LogWarning("Steam isn't valid");
@@ -371,11 +378,11 @@ public static class CrashlyticsApi
                 return;
 
             string level = args.IsTerminating ? SentryLevel.Fatal : SentryLevel.Error;
-            if (reporter.CaptureException(exception, false, "AppDomain.UnhandledException", level) &&
-                args.IsTerminating)
-            {
+            reporter.CaptureException(exception, false, "AppDomain.UnhandledException", level);
+
+            // Flush even when this event was rejected, so reports queued earlier still get their chance.
+            if (args.IsTerminating)
                 reporter.Flush(TerminatingFlushTimeout);
-            }
         }
         catch
         {

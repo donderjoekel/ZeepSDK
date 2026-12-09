@@ -15,6 +15,7 @@ internal sealed class SentryDsn
         EnvelopeUri = envelopeUri;
     }
 
+    /// <summary>The DSN without any legacy secret key, safe to send in envelope headers.</summary>
     public string Original { get; }
     public string PublicKey { get; }
     public string ProjectId { get; }
@@ -63,7 +64,11 @@ internal sealed class SentryDsn
 
         string basePath = path.Substring(0, lastSlash);
         UriBuilder builder = new(uri.Scheme, uri.Host, uri.Port, $"{basePath}/api/{projectId}/envelope/");
-        dsn = new SentryDsn(trimmed, publicKey, projectId, builder.Uri);
+
+        // Rebuild the DSN from its public parts so a legacy secret key is never repeated in envelopes.
+        string authority = uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}";
+        string publicDsn = $"{uri.Scheme}://{publicKey}@{authority}{basePath}/{projectId}";
+        dsn = new SentryDsn(publicDsn, publicKey, projectId, builder.Uri);
         return true;
     }
 

@@ -18,6 +18,8 @@ internal static class EventEnrichment
         @"DMD<(?<type>[^:>]+)::(?<method>[^>(]+)",
         RegexOptions.Compiled);
 
+    private static readonly Regex GenericArguments = new(@"\[[^\[\]]*\]", RegexOptions.Compiled);
+
     private static readonly ConcurrentDictionary<string, Type> TypeCache = new(StringComparer.Ordinal);
 
     public static IEnumerable<SentryStackFrame> Frames(SentryEvent sentryEvent)
@@ -154,7 +156,8 @@ internal static class EventEnrichment
         if (string.IsNullOrEmpty(module))
             return null;
 
-        string candidate = module;
+        // Drop generic argument lists such as "[T]" so "Ns.Type`1" can be looked up.
+        string candidate = GenericArguments.Replace(module, string.Empty);
         while (!string.IsNullOrEmpty(candidate))
         {
             Type type = resolveType(candidate);

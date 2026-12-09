@@ -53,6 +53,15 @@ public sealed class SentryDsnTests
     }
 
     [Fact]
+    public void DropsLegacySecretFromDsnUsedInEnvelopes()
+    {
+        Assert.True(SentryDsn.TryParse("https://public:secret@example.com:8443/base/1", out SentryDsn dsn));
+
+        Assert.Equal("https://public@example.com:8443/base/1", dsn.Original);
+        Assert.DoesNotContain("secret", dsn.Original);
+    }
+
+    [Fact]
     public void BuildsAuthHeader()
     {
         SentryDsn.TryParse("https://abc123@example.com/42", out SentryDsn dsn);
@@ -547,13 +556,31 @@ public sealed class SentryReporterTests
         reporter.ProcessPending();
         Assert.Equal(1, _transport.Calls);
 
+        // While paused, new reports wait in the queue instead of being discarded.
         _now += TimeSpan.FromSeconds(30);
         reporter.CaptureUnityException("Exception: 2", "", false, "unity.log");
         reporter.ProcessPending();
         Assert.Equal(1, _transport.Calls);
+        Assert.Equal(1, reporter.QueuedCount);
 
         _now += TimeSpan.FromSeconds(31);
         reporter.CaptureUnityException("Exception: 3", "", false, "unity.log");
+        reporter.ProcessPending();
+        Assert.Equal(3, _transport.Calls);
+        Assert.Equal(0, reporter.QueuedCount);
+    }
+
+    [Fact]
+    public void HonoursRateLimitOnSuccessfulResponse()
+    {
+        _transport.NextResults.Enqueue(new SentryTransportResult(200, TimeSpan.FromSeconds(60), "{}"));
+        using SentryReporter reporter = CreateReporter();
+
+        Send(reporter, "1");
+        Send(reporter, "2");
+        Assert.Equal(1, _transport.Calls);
+
+        _now += TimeSpan.FromSeconds(61);
         reporter.ProcessPending();
         Assert.Equal(2, _transport.Calls);
     }
@@ -572,14 +599,15 @@ public sealed class SentryReporterTests
         Send(reporter, "2");
         Assert.Equal(2, _transport.Calls);
 
-        // The second failure doubles the backoff to 60 seconds.
+        // The second failure doubles the backoff to 60 seconds; "3" waits in the queue meanwhile.
         _now += TimeSpan.FromSeconds(31);
         Send(reporter, "3");
         Assert.Equal(2, _transport.Calls);
 
         _now += TimeSpan.FromSeconds(30);
-        Send(reporter, "4");
+        reporter.ProcessPending();
         Assert.Equal(3, _transport.Calls);
+        Assert.Contains("3", (string)_transport.Payloads[^1]["exception"]["values"][0]["value"]);
     }
 
     [Fact]
@@ -593,6 +621,7 @@ public sealed class SentryReporterTests
         Send(reporter, "2");
 
         Assert.Equal(1, _transport.Calls);
+        Assert.Equal(1, reporter.QueuedCount);
     }
 
     [Fact]
@@ -618,6 +647,52 @@ public sealed class SentryReporterTests
         JObject payload = Assert.Single(_transport.Payloads);
         Assert.Equal("fatal", (string)payload["level"]);
         Assert.False((bool)payload["exception"]["values"][0]["mechanism"]["handled"]);
+    }
+
+    [Fact]
+    public void DistinguishesDifferentRootCausesFromSameThrowSite()
+    {
+        using SentryReporter reporter = CreateReporter();
+
+        Assert.True(reporter.CaptureException(new Exception("failed", new ArgumentException("a")), true, "notify"));
+        Assert.False(reporter.CaptureException(new Exception("failed", new ArgumentException("a")), true, "notify"));
+        Assert.True(reporter.CaptureException(new Exception("failed", new InvalidOperationException("b")), true, "notify"));
+    }
+
+    [Fact]
+    public void RedactsPasswordBreadcrumbData()
+    {
+        using SentryReporter reporter = CreateReporter();
+        reporter.AddBreadcrumb("login", "manual", data: new Dictionary<string, object>
+        {
+            ["Password"] = "hunter2",
+            ["serverPassword"] = 1234,
+            ["user"] = "player",
+        });
+
+        Send(reporter, "1");
+
+        JToken data = _transport.Payloads.Single()["breadcrumbs"]["values"][0]["data"];
+        Assert.Equal(SentryReporter.RedactedValue, (string)data["Password"]);
+        Assert.Equal(SentryReporter.RedactedValue, (string)data["serverPassword"]);
+        Assert.Equal("player", (string)data["user"]);
+        Assert.DoesNotContain("hunter2", _transport.Payloads.Single().ToString());
+    }
+
+    [Fact]
+    public void BackgroundWorkerKeepsEventsQueuedDuringBackoff()
+    {
+        _transport.NextResults.Enqueue(new SentryTransportResult(503, null, ""));
+        using SentryReporter reporter = CreateReporter(o => o.StartWorker = true);
+
+        reporter.CaptureUnityException("Exception: 1", "", false, "unity.log");
+        Assert.True(reporter.Flush(TimeSpan.FromSeconds(5)));
+        reporter.CaptureUnityException("Exception: 2", "", false, "unity.log");
+
+        // The clock is frozen inside the 30 s backoff, so the worker must leave "2" queued.
+        Assert.False(reporter.Flush(TimeSpan.FromMilliseconds(300)));
+        Assert.Equal(1, _transport.Calls);
+        Assert.Equal(1, reporter.QueuedCount);
     }
 
     [Fact]
@@ -700,6 +775,23 @@ public sealed class EventEnrichmentTests
         Assert.Equal(typeof(EventEnrichmentTests).Assembly.GetName().Version.ToString(), assemblies[typeof(EventEnrichmentTests).Assembly.GetName().Name]);
         Assert.Contains(typeof(StringBuilder).Assembly.GetName().Name, assemblies.Keys);
         Assert.Equal(2, assemblies.Count);
+    }
+
+    [Fact]
+    public void ResolvesGenericTypeFramesToTheirDefinition()
+    {
+        SentryEvent sentryEvent = EventWithFrames(
+            SentryStackTraceParser.ParseLine("at System.Collections.Generic.List`1[T].Add (T item) [0x0] in <x>:0"));
+        Dictionary<string, Type> types = new() { ["System.Collections.Generic.List`1"] = typeof(List<>) };
+
+        ModInfo mod = new("com.example.corelib", "CoreLib", "1.0");
+        ModInfo culprit = EventEnrichment.FindCulprit(
+            sentryEvent,
+            assembly => assembly == typeof(List<>).Assembly ? mod : null,
+            name => types.TryGetValue(name, out Type type) ? type : null);
+
+        Assert.Equal("System.Collections.Generic.List`1[T]", sentryEvent.Exception.Values[0].StackTrace.Frames[0].Module);
+        Assert.Same(mod, culprit);
     }
 
     [Fact]

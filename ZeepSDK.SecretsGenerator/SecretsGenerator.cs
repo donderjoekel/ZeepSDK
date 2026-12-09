@@ -21,6 +21,9 @@ public class SecretsGenerator : IIncrementalGenerator
                                          """;
     
     
+    private static readonly System.Text.RegularExpressions.Regex LegacySecret =
+        new(@"^([a-zA-Z][a-zA-Z0-9+.-]*://[^:@/]+):[^@/]*@");
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var buildOptions = context.AnalyzerConfigOptionsProvider
@@ -37,6 +40,8 @@ public class SecretsGenerator : IIncrementalGenerator
 
     private void Generate(SourceProductionContext context, string envValue)
     {
+        // Only the public key is needed; never embed a legacy "public:secret" secret in the shipped DLL.
+        envValue = LegacySecret.Replace(envValue, "$1@");
         string escapedValue = SymbolDisplay.FormatLiteral(envValue, quote: true);
         context.AddSource(
             "Secrets.g.cs",

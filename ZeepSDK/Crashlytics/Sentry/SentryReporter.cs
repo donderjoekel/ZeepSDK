@@ -60,6 +60,7 @@ internal sealed class SentryReporter : IDisposable
     private int _eventsThisSession;
     private int _inFlight;
     private int _consecutiveFailures;
+    // Only touched by the sending thread (the worker, or the ProcessPending caller).
     private DateTimeOffset _sendingBlockedUntil = DateTimeOffset.MinValue;
     private volatile bool _disposed;
 
@@ -233,7 +234,10 @@ internal sealed class SentryReporter : IDisposable
     public void ClearPending()
     {
         lock (_queueLock)
+        {
             _queue.Clear();
+            Monitor.PulseAll(_queueLock);
+        }
 
         _breadcrumbs.Clear();
     }
@@ -267,11 +271,12 @@ internal sealed class SentryReporter : IDisposable
 
     /// <summary>
     /// Sends every queued event on the calling thread. Only used when no worker thread was started.
+    /// Events stay queued while sending is paused by a rate limit or backoff.
     /// </summary>
     public int ProcessPending()
     {
         int processed = 0;
-        while (TryDequeue(out SentryEvent sentryEvent))
+        while (!IsSendingBlocked(out _) && TryDequeue(out SentryEvent sentryEvent))
         {
             try
             {
@@ -388,9 +393,12 @@ internal sealed class SentryReporter : IDisposable
 
     private static string Fingerprint(List<SentryException> values)
     {
-        SentryException outermost = values[values.Count - 1];
-        SentryStackFrame top = outermost.StackTrace?.Frames.LastOrDefault();
-        return $"{outermost.Module}.{outermost.Type}|{outermost.Value}|{top?.Module}.{top?.Function}";
+        // Every exception in the chain counts, so different root causes from one throw site stay distinct.
+        return string.Join("\n", values.Select(value =>
+        {
+            SentryStackFrame top = value.StackTrace?.Frames.LastOrDefault();
+            return $"{value.Module}.{value.Type}|{value.Value}|{top?.Module}.{top?.Function}";
+        }));
     }
 
     private void WorkerLoop()
@@ -400,8 +408,17 @@ internal sealed class SentryReporter : IDisposable
             SentryEvent sentryEvent;
             lock (_queueLock)
             {
-                while (_queue.Count == 0 && !_disposed)
-                    Monitor.Wait(_queueLock);
+                // Leave events queued (bounded by MaxQueuedEvents) while a rate limit or backoff is active,
+                // instead of taking and discarding them. Dispose and ClearPending pulse to end the wait.
+                while (!_disposed)
+                {
+                    if (_queue.Count == 0)
+                        Monitor.Wait(_queueLock);
+                    else if (IsSendingBlocked(out TimeSpan remaining))
+                        Monitor.Wait(_queueLock, remaining);
+                    else
+                        break;
+                }
 
                 if (_disposed)
                     return;
@@ -429,6 +446,18 @@ internal sealed class SentryReporter : IDisposable
         }
     }
 
+    private bool IsSendingBlocked(out TimeSpan remaining)
+    {
+        remaining = _sendingBlockedUntil - _options.Clock();
+        if (remaining <= TimeSpan.Zero)
+            return false;
+
+        // Cap each wait so the loop re-checks regularly; Monitor.Wait also rejects huge timeouts.
+        if (remaining > TimeSpan.FromMinutes(1))
+            remaining = TimeSpan.FromMinutes(1);
+        return true;
+    }
+
     private bool TryDequeue(out SentryEvent sentryEvent)
     {
         lock (_queueLock)
@@ -451,8 +480,6 @@ internal sealed class SentryReporter : IDisposable
             return;
 
         DateTimeOffset now = _options.Clock();
-        if (now < _sendingBlockedUntil)
-            return;
 
         List<Action<SentryEvent>> enrichers;
         lock (_scopeLock)
@@ -491,6 +518,8 @@ internal sealed class SentryReporter : IDisposable
         if (result.IsSuccess)
         {
             _consecutiveFailures = 0;
+            if (result.RetryAfter.HasValue)
+                _sendingBlockedUntil = _options.Clock() + result.RetryAfter.Value;
             return;
         }
 
@@ -560,10 +589,20 @@ internal sealed class SentryReporter : IDisposable
             if (pair.Key == null)
                 continue;
 
-            result[pair.Key] = SanitizeValue(pair.Value);
+            result[pair.Key] = IsRedactedKey(pair.Key) ? RedactedValue : SanitizeValue(pair.Value);
         }
 
         return result;
+    }
+
+    internal const string RedactedValue = "[REDACTED]";
+
+    /// <summary>
+    /// Keys whose values are never sent, matching Bugsnag's default redaction of "password".
+    /// </summary>
+    internal static bool IsRedactedKey(string key)
+    {
+        return key.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     /// <summary>
