@@ -250,7 +250,9 @@ internal sealed class SentryReporter : IDisposable
         if (_worker == null)
         {
             ProcessPending();
-            return true;
+
+            // Events stay queued while sending is paused, so this flush did not finish them all.
+            return QueuedCount == 0;
         }
 
         Stopwatch stopwatch = Stopwatch.StartNew();

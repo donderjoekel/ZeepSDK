@@ -571,6 +571,22 @@ public sealed class SentryReporterTests
     }
 
     [Fact]
+    public void ManualFlushReportsEventsLeftQueuedDuringBackoff()
+    {
+        _transport.NextResults.Enqueue(new SentryTransportResult(503, null, ""));
+        using SentryReporter reporter = CreateReporter();
+        reporter.CaptureUnityException("Exception: 1", "", false, "unity.log");
+        reporter.CaptureUnityException("Exception: 2", "", false, "unity.log");
+
+        Assert.False(reporter.Flush(TimeSpan.FromSeconds(1)));
+        Assert.Equal(1, reporter.QueuedCount);
+
+        _now += TimeSpan.FromSeconds(31);
+        Assert.True(reporter.Flush(TimeSpan.FromSeconds(1)));
+        Assert.Equal(2, _transport.Calls);
+    }
+
+    [Fact]
     public void HonoursRateLimitOnSuccessfulResponse()
     {
         _transport.NextResults.Enqueue(new SentryTransportResult(200, TimeSpan.FromSeconds(60), "{}"));

@@ -24,6 +24,14 @@ public static class CrashlyticsApi
 {
     private const string ExplicitConsentKey = "ZeepSDK.HasExplicitCrashlyticsConsent3";
     private const string NoticeSeenKey = "ZeepSDK.HasSeenCrashlyticsNotice3";
+
+    // Consent keys of Bugsnag-era builds. Deleted so that rolling back to such a build asks again instead
+    // of reusing an old Bugsnag approval together with a "Crashlytics Enabled" set for GlitchTip.
+    private static readonly string[] LegacyConsentKeys =
+    [
+        "ZeepSDK.HasExplicitCrashlyticsConsent2",
+        "ZeepSDK.HasSeenCrashlyticsNotice2",
+    ];
     private const string ClientName = "zeepsdk";
     private static readonly TimeSpan NetworkTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan TerminatingFlushTimeout = TimeSpan.FromSeconds(2);
@@ -105,6 +113,7 @@ public static class CrashlyticsApi
     private static void OnPostfix(OpenUIOnStart instance)
     {
         _canInitialize = true;
+        DeleteLegacyConsentKeys();
 
         if (PlayerPrefs.GetInt(ExplicitConsentKey, 0) != 1 && Plugin.Instance.ConsentToCrashlytics.Value)
             Plugin.Instance.ConsentToCrashlytics.Value = false;
@@ -121,6 +130,22 @@ public static class CrashlyticsApi
             _logger.LogInfo("Initializing crash reporting");
             StartReporter();
         }
+    }
+
+    private static void DeleteLegacyConsentKeys()
+    {
+        bool deleted = false;
+        foreach (string key in LegacyConsentKeys)
+        {
+            if (!PlayerPrefs.HasKey(key))
+                continue;
+
+            PlayerPrefs.DeleteKey(key);
+            deleted = true;
+        }
+
+        if (deleted)
+            PlayerPrefs.Save();
     }
 
     private static void OnConsentSettingChanged(object sender, EventArgs args)
