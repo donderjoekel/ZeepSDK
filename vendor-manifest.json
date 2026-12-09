@@ -30,16 +30,6 @@
       "localImportCommit": "c9de299",
       "license": "MIT",
       "treeSha256": "bba067cafd59c1bb8b9a0fc8e1b64ff3f02cc5f99bcd0aa59952def5a2144f23"
-    },
-    {
-      "name": "Bugsnag Unity",
-      "path": "ZeepSDK/External/BugSnag",
-      "repository": "https://github.com/bugsnag/bugsnag-unity.git",
-      "version": "8.5.2",
-      "revision": "26497bb8d921e820efa8af04ac4e093c01c680d0",
-      "localImportCommit": "9ec26c0",
-      "license": "MIT",
-      "treeSha256": "9b3381636a335bef0e43e52d6cfe8e073cff948c1c9cd19fdea55db8e5195ee2"
     }
   ]
 }

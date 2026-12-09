@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using BepInEx;
 using BepInEx.Bootstrap;
-using BugsnagUnity;
-using BugsnagUnity.Payload;
 using HarmonyLib;
+using ZeepSDK.Crashlytics.Sentry;
 
 namespace ZeepSDK.Crashlytics;
 
@@ -15,15 +13,11 @@ internal static class HarmonyPatchMetadata
 {
     private const int MaxOriginalsPerEvent = 3;
 
-    private static readonly Regex DmdPattern = new(
-        @"DMD<(?<type>[^:>]+)::(?<method>[^>(]+)",
-        RegexOptions.Compiled);
-
-    public static void Enrich(IEvent evt)
+    public static void Enrich(SentryEvent sentryEvent)
     {
         try
         {
-            List<(string TypeName, string MethodName)> originals = CollectDmdOriginals(evt);
+            List<(string TypeName, string MethodName)> originals = EventEnrichment.CollectDmdOriginals(sentryEvent);
             if (originals.Count == 0)
                 return;
 
@@ -41,45 +35,12 @@ internal static class HarmonyPatchMetadata
             }
 
             if (metadata.Count > 0)
-                evt.AddMetadata("Harmony", metadata);
+                sentryEvent.Contexts[EventEnrichment.HarmonyContext] = metadata;
         }
         catch
         {
-            // Never break Bugsnag delivery because of enrichment failures.
+            // Never break crash report delivery because of enrichment failures.
         }
-    }
-
-    private static List<(string TypeName, string MethodName)> CollectDmdOriginals(IEvent evt)
-    {
-        List<(string TypeName, string MethodName)> originals = [];
-        HashSet<string> seen = new(StringComparer.Ordinal);
-
-        foreach (IError error in evt.Errors)
-        {
-            foreach (IStackframe frame in error.Stacktrace)
-            {
-                string method = frame.Method;
-                if (string.IsNullOrEmpty(method) || !method.Contains("DMD<"))
-                    continue;
-
-                Match match = DmdPattern.Match(method);
-                if (!match.Success)
-                    continue;
-
-                string typeName = match.Groups["type"].Value.Trim();
-                string methodName = match.Groups["method"].Value.Trim();
-                if (typeName.Length == 0 || methodName.Length == 0)
-                    continue;
-
-                string key = typeName + "::" + methodName;
-                if (!seen.Add(key))
-                    continue;
-
-                originals.Add((typeName, methodName));
-            }
-        }
-
-        return originals;
     }
 
     private static bool TryAddPatchMetadata(

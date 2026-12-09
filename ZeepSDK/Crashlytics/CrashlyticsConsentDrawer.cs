@@ -31,7 +31,7 @@ internal sealed class CrashlyticsConsentDrawer : IZeepGUIDrawer, IDisposable
         try
         {
             gui.BeginPopup();
-            ImRect rect = ImWindow.GetInitialWindowRect(gui, new ImSize(820, 460));
+            ImRect rect = ImWindow.GetInitialWindowRect(gui, new ImSize(820, 480));
 
             gui.Canvas.PushClipRect(rect);
             gui.Canvas.PushRectMask(rect, 0);
@@ -51,7 +51,8 @@ internal sealed class CrashlyticsConsentDrawer : IZeepGUIDrawer, IDisposable
                 new ImTextSettings(18, 0f, 0f, true));
             gui.AddSpacing(8);
             gui.Text(
-                "Reports are sent to Bugsnag only after you accept. They include your Steam identity, " +
+                "Reports are sent to a self-hosted error tracker run by the ZeepSDK maintainer only after you accept. " +
+                "They include your Steam identity, " +
                 "installed mod names/versions and exception details.",
                 new ImTextSettings(18, 0f, 0f, true));
             gui.AddSpacing(8);

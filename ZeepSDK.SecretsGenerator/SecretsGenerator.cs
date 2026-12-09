@@ -15,7 +15,7 @@ public class SecretsGenerator : IIncrementalGenerator
                                          {
                                              internal static class Secrets
                                              {
-                                                 internal static string Bugsnag = %BUGSNAG%;
+                                                 internal static string SentryDsn = %SENTRY_DSN%;
                                              }
                                          }
                                          """;
@@ -27,8 +27,9 @@ public class SecretsGenerator : IIncrementalGenerator
             .Select((provider, _) =>
             {
                 provider.GlobalOptions.TryGetValue(
-                    "build_property.BugsnagKey", out var value);
-                return value ?? "NO KEY DEFINED";
+                    "build_property.SentryDsn", out var value);
+                // An empty DSN (local and pull request builds) disables crash reporting.
+                return value ?? string.Empty;
             });
 
         context.RegisterSourceOutput(buildOptions, Generate);
@@ -39,6 +40,6 @@ public class SecretsGenerator : IIncrementalGenerator
         string escapedValue = SymbolDisplay.FormatLiteral(envValue, quote: true);
         context.AddSource(
             "Secrets.g.cs",
-            SourceText.From(SecretsSource.Replace("%BUGSNAG%", escapedValue), Encoding.UTF8));
+            SourceText.From(SecretsSource.Replace("%SENTRY_DSN%", escapedValue), Encoding.UTF8));
     }
 }

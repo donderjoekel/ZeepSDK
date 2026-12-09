@@ -1,15 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
+using System.Threading;
 using BepInEx.Bootstrap;
 using BepInEx.Logging;
-using BugsnagUnity;
-using BugsnagUnity.Payload;
 using JetBrains.Annotations;
 using Steamworks;
 using UnityEngine;
 using ZeepSDK.BugReporting.Patches;
+using ZeepSDK.Crashlytics.Sentry;
 using ZeepSDK.External.Cysharp.Threading.Tasks;
 using ZeepSDK.External.Cysharp.Threading.Tasks.Triggers;
 using ZeepSDK.UI;
@@ -23,12 +22,23 @@ namespace ZeepSDK.Crashlytics;
 [PublicAPI]
 public static class CrashlyticsApi
 {
-    private const string ExplicitConsentKey = "ZeepSDK.HasExplicitCrashlyticsConsent2";
-    private const string NoticeSeenKey = "ZeepSDK.HasSeenCrashlyticsNotice2";
+    private const string ExplicitConsentKey = "ZeepSDK.HasExplicitCrashlyticsConsent3";
+    private const string NoticeSeenKey = "ZeepSDK.HasSeenCrashlyticsNotice3";
+    private const string ClientName = "zeepsdk";
+    private static readonly TimeSpan NetworkTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan TerminatingFlushTimeout = TimeSpan.FromSeconds(2);
     private static readonly ManualLogSource _logger = LoggerFactory.GetLogger(typeof(CrashlyticsApi));
+
     private static CrashlyticsConsentDrawer _consentDrawer;
     private static bool _canInitialize;
     private static bool _initialized;
+    private static SentryReporter _reporter;
+
+    // PlayerPrefs may only be read on the main thread, so the consent state that background threads
+    // (log callbacks, the sender) check is mirrored here.
+    private static volatile bool _consentSnapshot;
+
+    [ThreadStatic] private static bool _isReporting;
 
     internal static void Initialize()
     {
@@ -54,8 +64,7 @@ public static class CrashlyticsApi
             _consentDrawer = null;
         }
 
-        if (Bugsnag.IsStarted())
-            Bugsnag.PauseSession();
+        StopReporter();
     }
 
     /// <summary>
@@ -65,8 +74,15 @@ public static class CrashlyticsApi
     /// <param name="metadata"></param>
     public static void LeaveBreadcrumb(string message, Dictionary<string,object> metadata = null)
     {
-        if (CanSend())
-            Bugsnag.LeaveBreadcrumb(message, metadata, BreadcrumbType.Manual);
+        try
+        {
+            if (CanSend())
+                _reporter?.AddBreadcrumb(message, "manual", "default", SentryLevel.Info, metadata);
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning($"Failed to leave breadcrumb: {e.Message}");
+        }
     }
 
     /// <summary>
@@ -75,8 +91,15 @@ public static class CrashlyticsApi
     /// <param name="exception"></param>
     public static void Notify(Exception exception)
     {
-        if (CanSend())
-            Bugsnag.Notify(exception);
+        try
+        {
+            if (CanSend())
+                _reporter?.CaptureException(exception, true, "notify");
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning($"Failed to report exception: {e.Message}");
+        }
     }
 
     private static void OnPostfix(OpenUIOnStart instance)
@@ -92,10 +115,11 @@ public static class CrashlyticsApi
                 _logger.LogError($"Failed to show crash reporting consent dialog: {exception}"));
         }
 
+        RefreshConsentSnapshot();
         if (HasConsent())
         {
-            _logger.LogInfo("Initializing bugsnag");
-            InitializeBugsnag();
+            _logger.LogInfo("Initializing crash reporting");
+            StartReporter();
         }
     }
 
@@ -105,13 +129,15 @@ public static class CrashlyticsApi
         {
             PlayerPrefs.SetInt(ExplicitConsentKey, 1);
             PlayerPrefs.Save();
+            RefreshConsentSnapshot();
 
             if (_canInitialize)
-                InitializeBugsnag();
+                StartReporter();
         }
-        else if (Bugsnag.IsStarted())
+        else
         {
-            Bugsnag.PauseSession();
+            RefreshConsentSnapshot();
+            StopReporter();
         }
     }
 
@@ -123,11 +149,12 @@ public static class CrashlyticsApi
 
         bool settingChanged = Plugin.Instance.ConsentToCrashlytics.Value != accepted;
         Plugin.Instance.ConsentToCrashlytics.Value = accepted;
+        RefreshConsentSnapshot();
 
         if (accepted && !settingChanged && _canInitialize)
-            InitializeBugsnag();
-        else if (!accepted && Bugsnag.IsStarted())
-            Bugsnag.PauseSession();
+            StartReporter();
+        else if (!accepted)
+            StopReporter();
     }
 
     private static bool HasConsent()
@@ -136,19 +163,25 @@ public static class CrashlyticsApi
                PlayerPrefs.GetInt(ExplicitConsentKey, 0) == 1;
     }
 
-    private static bool CanSend()
+    private static void RefreshConsentSnapshot()
     {
-        return HasConsent() && Bugsnag.IsStarted();
+        _consentSnapshot = HasConsent();
     }
 
-    private static void InitializeBugsnag()
+    private static bool CanSend()
     {
-        if (!HasConsent())
+        return _consentSnapshot && _reporter != null;
+    }
+
+    private static void StartReporter()
+    {
+        RefreshConsentSnapshot();
+        if (!_consentSnapshot || _reporter != null)
             return;
 
-        if (Bugsnag.IsStarted())
+        if (!SentryDsn.TryParse(Secrets.SentryDsn, out SentryDsn dsn))
         {
-            Bugsnag.ResumeSession();
+            _logger.LogInfo("Crash reporting is not configured for this build");
             return;
         }
 
@@ -158,75 +191,179 @@ public static class CrashlyticsApi
             return;
         }
 
+        SentryReporter reporter = null;
         try
         {
             VersionScriptableObject v = SteamManager.Instance.version;
-            MainThreadDispatchBehaviour.InitializeLoop();
-            Bugsnag.Start(Secrets.Bugsnag, configuration =>
-            {
-                configuration.AppVersion = $"{v.version}.{v.patch}.{v.build}";
-                configuration.AddOnSendError(AddOnSend);
+            string gameVersion = $"{v.version}.{v.patch}.{v.build}";
 
-                Dictionary<string, object> modVersions = Chainloader.PluginInfos.ToDictionary(
-                    x => x.Value.Metadata.GUID,
-                    object (y) => $"{y.Value.Metadata.Name} {y.Value.Metadata.Version}");
-                configuration.AddMetadata("Mods", modVersions);
+            reporter = new SentryReporter(new SentryReporterOptions
+            {
+                Dsn = dsn,
+                Transport = new HttpSentryTransport($"{ClientName}/{MyPluginInfo.PLUGIN_VERSION}", NetworkTimeout),
+                HasConsent = () => _consentSnapshot,
+                Release = gameVersion,
+                SdkName = ClientName,
+                SdkVersion = MyPluginInfo.PLUGIN_VERSION,
+                LogWarning = message => _logger.LogWarning(message),
             });
 
-            Bugsnag.SetUser(SteamClient.SteamId.Value.ToString(), null, SteamClient.Name);
-            _logger.LogInfo("Bugsnag initialized");
+            reporter.SetUser(new SentryUser
+            {
+                Id = SteamClient.SteamId.Value.ToString(),
+                Username = SteamClient.Name,
+            });
+            reporter.SetTag("release", gameVersion);
+            reporter.SetTag("game_version", gameVersion);
+            reporter.SetTag("zeepsdk_version", MyPluginInfo.PLUGIN_VERSION);
+            reporter.SetTag("unity_version", Application.unityVersion);
+            reporter.SetContext("mods", Chainloader.PluginInfos.ToDictionary(
+                x => x.Value.Metadata.GUID,
+                object (y) => $"{y.Value.Metadata.Name} {y.Value.Metadata.Version}"));
+            reporter.SetContext("app", new Dictionary<string, object>
+            {
+                ["app_name"] = Application.productName,
+                ["app_version"] = gameVersion,
+            });
+            reporter.SetContext("os", new Dictionary<string, object>
+            {
+                ["name"] = SystemInfo.operatingSystem,
+            });
+            reporter.SetContext("runtime", new Dictionary<string, object>
+            {
+                ["name"] = "Unity",
+                ["version"] = Application.unityVersion,
+            });
+            reporter.SetContext("device", CollectDeviceContext());
+            reporter.AddEnricher(sentryEvent => EventEnrichment.AddAssemblies(sentryEvent));
+            reporter.AddEnricher(HarmonyPatchMetadata.Enrich);
+
+            _reporter = reporter;
+            Application.logMessageReceivedThreaded += OnLogMessageReceived;
+            AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
+            _logger.LogInfo("Crash reporting initialized");
         }
         catch (Exception e)
         {
-            _logger.LogError("Failed to initialize bugsnag");
+            // The worker thread starts in the constructor; don't leave it parked forever.
+            if (!ReferenceEquals(_reporter, reporter))
+                reporter?.Dispose();
+
+            _logger.LogError("Failed to initialize crash reporting");
             _logger.LogFatal(e);
         }
-
     }
 
-    private static bool AddOnSend(IEvent evt)
+    private static void StopReporter()
     {
-        if (!HasConsent())
-            return false;
+        Application.logMessageReceivedThreaded -= OnLogMessageReceived;
+        AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
 
-        HashSet<Assembly> assemblies = [];
+        SentryReporter reporter = Interlocked.Exchange(ref _reporter, null);
+        if (reporter == null)
+            return;
 
+        reporter.ClearPending();
+        reporter.Dispose();
+    }
+
+    private static Dictionary<string, object> CollectDeviceContext()
+    {
+        Dictionary<string, object> device = new();
         try
         {
-            foreach (IError error in evt.Errors)
-            {
-                foreach (IStackframe frame in error.Stacktrace)
-                {
-                    string method = frame.Method;
-                    if (string.IsNullOrEmpty(method))
-                        continue;
+            device["model"] = SystemInfo.deviceModel;
+            device["processor_type"] = SystemInfo.processorType;
+            device["processor_count"] = SystemInfo.processorCount;
+            device["memory_size"] = (long)SystemInfo.systemMemorySize * 1024 * 1024;
+            device["graphics_device_name"] = SystemInfo.graphicsDeviceName;
+            device["graphics_device_version"] = SystemInfo.graphicsDeviceVersion;
+            device["graphics_memory_size"] = SystemInfo.graphicsMemorySize;
+            device["graphics_shader_level"] = SystemInfo.graphicsShaderLevel;
+            Resolution resolution = Screen.currentResolution;
+            device["screen_resolution"] = $"{resolution.width}x{resolution.height}";
+            device["screen_dpi"] = Screen.dpi;
+            device["language"] = Application.systemLanguage.ToString();
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning($"Failed to collect device information: {e.Message}");
+        }
 
-                    int parameterListIndex = method.LastIndexOf('(');
-                    string sub = parameterListIndex > 0 ? method[..parameterListIndex] : method;
-                    int index;
-                    while ((index = sub.LastIndexOf('.')) != -1)
-                    {
-                        sub = sub[..index];
-                        Type foundType = Type.GetType(sub);
-                        if (foundType == null) continue;
-                        assemblies.Add(foundType.Assembly);
-                        break;
-                    }
-                }
+        return device;
+    }
+
+    private static void OnLogMessageReceived(string condition, string stackTrace, LogType type)
+    {
+        // Our own warnings can end up in the Unity log; never report about reporting.
+        if (_isReporting)
+            return;
+
+        _isReporting = true;
+        try
+        {
+            SentryReporter reporter = _reporter;
+            if (reporter == null || !_consentSnapshot)
+                return;
+
+            if (type == LogType.Exception)
+            {
+                reporter.CaptureUnityException(condition, stackTrace, false, "unity.log");
             }
+            else
+            {
+                reporter.AddBreadcrumb(condition, "log", "default", MapLogLevel(type),
+                    new Dictionary<string, object> { ["logLevel"] = type.ToString() });
+            }
+        }
+        catch
+        {
+            // Never throw from a log callback.
         }
         finally
         {
-            if (assemblies.Count > 0)
+            _isReporting = false;
+        }
+    }
+
+    private static void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
+    {
+        if (_isReporting)
+            return;
+
+        _isReporting = true;
+        try
+        {
+            SentryReporter reporter = _reporter;
+            if (reporter == null || !_consentSnapshot || args.ExceptionObject is not Exception exception)
+                return;
+
+            string level = args.IsTerminating ? SentryLevel.Fatal : SentryLevel.Error;
+            if (reporter.CaptureException(exception, false, "AppDomain.UnhandledException", level) &&
+                args.IsTerminating)
             {
-                evt.AddMetadata("Assemblies",
-                    assemblies.ToDictionary(x => x.GetName().Name, object (y) => y.GetName().Version.ToString()));
+                reporter.Flush(TerminatingFlushTimeout);
             }
         }
+        catch
+        {
+            // Never throw from an unhandled exception handler.
+        }
+        finally
+        {
+            _isReporting = false;
+        }
+    }
 
-        HarmonyPatchMetadata.Enrich(evt);
-
-        return true;
+    private static string MapLogLevel(LogType type)
+    {
+        return type switch
+        {
+            LogType.Error => SentryLevel.Error,
+            LogType.Assert => SentryLevel.Error,
+            LogType.Warning => SentryLevel.Warning,
+            _ => SentryLevel.Info,
+        };
     }
 
     private static async UniTask ShowCrashlyticsConsent(OpenUIOnStart instance)

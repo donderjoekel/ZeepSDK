@@ -151,8 +151,8 @@ Please read the [Contributing Guide](CONTRIBUTING.md) for guidelines on:
 
 See [LICENSE](LICENSE) file for details.
 
-## Powered By
+## Crash reporting
 
-[![Bugsnag](https://images.typeform.com/images/QKuaAssrFCq7/image/default-firstframe.png)](https://www.bugsnag.com)
+ZeepSDK can send crash reports to a self-hosted error tracker run by the ZeepSDK maintainer, to help improve stability and fix bugs. Nothing is sent unless the player accepts the consent dialog, and they can change their choice at any time in Settings > Mods > Zeep SDK > General ("Crashlytics Enabled"). Reports include exception details, recent breadcrumbs, the player's Steam id and name, the installed mods and their versions, and the game and ZeepSDK versions.
 
-ZeepSDK uses Bugsnag for error reporting and crash tracking to help improve stability and fix bugs. Users can opt-out of crashlytics in the configuration.
+Mods can add to these reports through the Crashlytics API (`CrashlyticsApi.Notify` and `CrashlyticsApi.LeaveBreadcrumb`). Release builds read the Sentry DSN from the `SentryDsn` MSBuild property; local and pull request builds leave it empty, which turns crash reporting off.
