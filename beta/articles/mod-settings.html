@@ -188,6 +188,8 @@ public class MyMod : BaseUnityPlugin
 }
 </code></pre>
 <p>Call <code>ClearConfigEntryLabel</code> to restore the default label.</p>
+<p>Labels also decide the order of entries within a section: entries are sorted naturally by label (or by key when there is no label), so <code>Item 2</code> comes before <code>Item 10</code>.</p>
+<p>The entry must belong to the plugin you pass, whether you pass the plugin instance or its GUID; otherwise the call is skipped with a warning. The same applies to <code>SetConfigEntryDrawer</code>.</p>
 <h3 id="custom-per-entry-ui">Custom Per-Entry UI</h3>
 <p>Use <code>SetConfigEntryDrawer</code> when one specific entry needs custom controls while keeping the rest of the default layout:</p>
 <pre><code class="lang-csharp">SettingsApi.SetConfigEntryDrawer(this, _volume, (gui, context, entryContext) =&gt;
@@ -233,6 +235,28 @@ SettingsApi.RegisterConfigEntryTypeDrawer&lt;MyCustomType&gt;((entry, label) =&g
 <li><strong>Default row renderer</strong> — built-in control for the entry's value type</li>
 </ol>
 <p>Per-entry customization always takes priority over type-based customization.</p>
+<h3 id="tabbed-sections">Tabbed Sections</h3>
+<p>Use <code>ConfigureModSettingsTabs</code> to group BepInEx sections into tabs without writing a custom layout provider. Tab labels are author-provided; section headers inside a tab are unchanged.</p>
+<pre><code class="lang-csharp">SettingsApi.ConfigureModSettingsTabs(this, tabs =&gt;
+{
+    tabs.Tab(&quot;Gameplay&quot;, &quot;General&quot;, &quot;Combat&quot;);
+    tabs.Tab(&quot;Audio&quot;, &quot;Sound&quot;);
+});
+</code></pre>
+<p>Sections not assigned to any tab render as normal flat sections below the tab bar. Call <code>ClearModSettingsTabs</code> to restore the default flat layout.</p>
+<p>The callback is stored and runs when your mod's settings are first shown (and again only if your config entries have changed since), so you can call <code>ConfigureModSettingsTabs</code> in <code>Awake</code> before or after binding your config entries. Sections that do not exist yet when the settings are shown are skipped with a warning. If the callback throws, the last tab layout that worked is kept (or your sections are shown without tabs if none did) and the callback is tried again the next time your settings are shown.</p>
+<p>You can also add individual config entries or custom drawers to a tab:</p>
+<pre><code class="lang-csharp">SettingsApi.ConfigureModSettingsTabs(this, tabs =&gt;
+{
+    tabs.Tab(&quot;Gameplay&quot;, &quot;General&quot;, &quot;Combat&quot;);
+
+    tabs.Tab(&quot;Tools&quot;)
+        .Entry(_rebuildCache)
+        .Drawer(new HelpTextDrawer(&quot;Rebuilds on next load.&quot;));
+});
+</code></pre>
+<p>An entry added with <code>Entry</code> is shown in that tab only; it is no longer repeated in its own section. Entries that do not belong to your plugin are skipped with a warning.</p>
+<p>For full layout control with tabs, see <strong><a href="custom-mod-settings-layout.html">Custom Mod Settings Layout</a></strong>.</p>
 <h2 id="basic-plugin-example">Basic Plugin Example</h2>
 <pre><code class="lang-csharp">using BepInEx;
 using BepInEx.Configuration;
@@ -276,6 +300,7 @@ public class MyMod : BaseUnityPlugin
 <li>Customize individual entries with <code>SetConfigEntryDrawer</code> and <code>DrawDefault()</code></li>
 <li>Customize all entries of a type with <code>RegisterConfigEntryTypeDrawer</code></li>
 <li>Per-entry customization overrides type-based customization</li>
+<li>Group sections into tabs with <code>ConfigureModSettingsTabs</code></li>
 </ul>
 
 </article>
@@ -286,7 +311,7 @@ public class MyMod : BaseUnityPlugin
               <div class="contribution">
                 <ul class="nav">
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.4.0-beta.1/docs/articles/mod-settings.md/#L1" class="contribution-link">Edit this page</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/docs/articles/mod-settings.md/#L1" class="contribution-link">Edit this page</a>
                   </li>
                 </ul>
               </div>

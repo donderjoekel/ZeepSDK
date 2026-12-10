@@ -473,6 +473,9 @@ private void OnDestroy()
     ChatCommandApi.UnregisterRemoteChatCommand(myCommand);
 }
 </code></pre>
+<p>Alternatively, register with <code>AddRemoteChatCommand</code> and dispose the returned <code>IChatCommandRegistration</code> to unregister the command.</p>
+<h2 id="overlapping-commands">Overlapping Commands</h2>
+<p>When more than one command matches a message, the command with the longest trigger (prefix + command text) runs; equally long triggers run in registration order. For example, with <code>!vote</code> and <code>!vote skip</code> registered, <code>!vote skip now</code> runs <code>!vote skip</code>. This is the same rule local commands use.</p>
 <h2 id="differences-from-local-commands">Differences from Local Commands</h2>
 <table>
 <thead>
@@ -536,7 +539,7 @@ private void OnDestroy()
               <div class="contribution">
                 <ul class="nav">
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.4.0-beta.1/docs/articles/remote-chat-commands.md/#L1" class="contribution-link">Edit this page</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/docs/articles/remote-chat-commands.md/#L1" class="contribution-link">Edit this page</a>
                   </li>
                 </ul>
               </div>

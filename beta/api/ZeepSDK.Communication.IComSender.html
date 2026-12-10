@@ -9,7 +9,7 @@
       <meta name="viewport" content="width=device-width">
       <meta name="title" content="Interface IComSender | ZeepSDK (Beta) ">
     
-    <meta name="description" content="A sender that can broadcast messages to all listening receivers">
+    <meta name="description" content="Sends messages on behalf of a mod to every receiver listening to that mod">
       <link rel="shortcut icon" href="../favicon.ico">
       <link rel="stylesheet" href="../styles/docfx.vendor.min.css">
       <link rel="stylesheet" href="../styles/docfx.css">
@@ -71,7 +71,7 @@
 
 
   <h1 id="ZeepSDK_Communication_IComSender" data-uid="ZeepSDK.Communication.IComSender" class="text-break">Interface IComSender</h1>
-  <div class="markdown level0 summary"><p>A sender that can broadcast messages to all listening receivers</p>
+  <div class="markdown level0 summary"><p>Sends messages on behalf of a mod to every receiver listening to that mod</p>
 </div>
   <div class="markdown level0 conceptual"></div>
   <h6><strong>Namespace</strong>: <a class="xref" href="ZeepSDK.html">ZeepSDK</a>.<a class="xref" href="ZeepSDK.Communication.html">Communication</a></h6>
@@ -81,57 +81,60 @@
     <pre><code class="lang-csharp hljs">[PublicAPI]
 public interface IComSender</code></pre>
   </div>
-  <h3 id="methods">Methods
+  <h5 id="ZeepSDK_Communication_IComSender_remarks"><strong>Remarks</strong></h5>
+  <div class="markdown level0 remarks"><p>Receivers are invoked synchronously on the calling thread. Exceptions thrown by receivers are
+logged and never propagate to the sender.</p>
+</div>
+  <h3 id="properties">Properties
 </h3>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.4.0-beta.1/apiSpec/new?filename=ZeepSDK_Communication_IComSender_SendAsJson_System_Object_.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComSender.SendAsJson(System.Object)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComSender_ModGuid.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComSender.ModGuid%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.4.0-beta.1/ZeepSDK/Communication/IComSender.cs/#L20">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComSender.cs/#L18">View Source</a>
   </span>
-  <a id="ZeepSDK_Communication_IComSender_SendAsJson_" data-uid="ZeepSDK.Communication.IComSender.SendAsJson*"></a>
-  <h4 id="ZeepSDK_Communication_IComSender_SendAsJson_System_Object_" data-uid="ZeepSDK.Communication.IComSender.SendAsJson(System.Object)">SendAsJson(object)</h4>
-  <div class="markdown level1 summary"><p>Converts the given object to a json string and broadcasts it to all listening receivers</p>
+  <a id="ZeepSDK_Communication_IComSender_ModGuid_" data-uid="ZeepSDK.Communication.IComSender.ModGuid*"></a>
+  <h4 id="ZeepSDK_Communication_IComSender_ModGuid" data-uid="ZeepSDK.Communication.IComSender.ModGuid">ModGuid</h4>
+  <div class="markdown level1 summary"><p>The <span class="xref">GUID</span> of the mod this sender sends as</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">void SendAsJson(object obj)</code></pre>
+    <pre><code class="lang-csharp hljs">string ModGuid { get; }</code></pre>
   </div>
-  <h5 class="parameters">Parameters</h5>
+  <h5 class="propertyValue">Property Value</h5>
   <table class="table table-bordered table-condensed">
     <thead>
       <tr>
         <th>Type</th>
-        <th>Name</th>
         <th>Description</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></td>
-        <td><span class="parametername">obj</span></td>
-        <td><p>the data to convert to json</p>
-</td>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td></td>
       </tr>
     </tbody>
   </table>
+  <h3 id="methods">Methods
+</h3>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.4.0-beta.1/apiSpec/new?filename=ZeepSDK_Communication_IComSender_SendMessage_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComSender.SendMessage(System.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComSender_Send_System_String_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComSender.Send(System.String%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.4.0-beta.1/ZeepSDK/Communication/IComSender.cs/#L14">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComSender.cs/#L25">View Source</a>
   </span>
-  <a id="ZeepSDK_Communication_IComSender_SendMessage_" data-uid="ZeepSDK.Communication.IComSender.SendMessage*"></a>
-  <h4 id="ZeepSDK_Communication_IComSender_SendMessage_System_String_" data-uid="ZeepSDK.Communication.IComSender.SendMessage(System.String)">SendMessage(string)</h4>
-  <div class="markdown level1 summary"><p>Broadcasts a message to all listening receivers</p>
+  <a id="ZeepSDK_Communication_IComSender_Send_" data-uid="ZeepSDK.Communication.IComSender.Send*"></a>
+  <h4 id="ZeepSDK_Communication_IComSender_Send_System_String_System_String_" data-uid="ZeepSDK.Communication.IComSender.Send(System.String,System.String)">Send(string, string)</h4>
+  <div class="markdown level1 summary"><p>Sends a message to all receivers listening to this mod</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">void SendMessage(string message)</code></pre>
+    <pre><code class="lang-csharp hljs">void Send(string topic, string payload)</code></pre>
   </div>
   <h5 class="parameters">Parameters</h5>
   <table class="table table-bordered table-condensed">
@@ -145,7 +148,69 @@ public interface IComSender</code></pre>
     <tbody>
       <tr>
         <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
-        <td><span class="parametername">message</span></td>
+        <td><span class="parametername">topic</span></td>
+        <td><p>The topic of the message, used by receivers to distinguish kinds of messages</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">payload</span></td>
+        <td><p>The payload of the message</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComSender_SendJson__1_System_String___0_.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComSender.SendJson%60%601(System.String%2C%60%600)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComSender.cs/#L32">View Source</a>
+  </span>
+  <a id="ZeepSDK_Communication_IComSender_SendJson_" data-uid="ZeepSDK.Communication.IComSender.SendJson*"></a>
+  <h4 id="ZeepSDK_Communication_IComSender_SendJson__1_System_String___0_" data-uid="ZeepSDK.Communication.IComSender.SendJson``1(System.String,``0)">SendJson&lt;T&gt;(string, T)</h4>
+  <div class="markdown level1 summary"><p>Serializes the given data to json and sends it to all receivers listening to this mod</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void SendJson&lt;T&gt;(string topic, T data)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">topic</span></td>
+        <td><p>The topic of the message, used by receivers to distinguish kinds of messages</p>
+</td>
+      </tr>
+      <tr>
+        <td><span class="xref">T</span></td>
+        <td><span class="parametername">data</span></td>
+        <td><p>The data to serialize</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="typeParameters">Type Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="parametername">T</span></td>
         <td></td>
       </tr>
     </tbody>
@@ -159,10 +224,10 @@ public interface IComSender</code></pre>
               <div class="contribution">
                 <ul class="nav">
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.4.0-beta.1/apiSpec/new?filename=ZeepSDK_Communication_IComSender.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComSender%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComSender.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComSender%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
                   </li>
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.4.0-beta.1/ZeepSDK/Communication/IComSender.cs/#L8" class="contribution-link">View Source</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComSender.cs/#L12" class="contribution-link">View Source</a>
                   </li>
                 </ul>
               </div>

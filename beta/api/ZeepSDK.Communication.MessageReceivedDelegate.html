@@ -78,7 +78,7 @@
   <h6><strong>Assembly</strong>: ZeepSDK.dll</h6>
   <h5 id="ZeepSDK_Communication_MessageReceivedDelegate_syntax">Syntax</h5>
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public delegate void MessageReceivedDelegate(IComReceiver receiver, string message)</code></pre>
+    <pre><code class="lang-csharp hljs">public delegate void MessageReceivedDelegate(IComReceiver receiver, ComMessage message)</code></pre>
   </div>
   <h5 class="parameters">Parameters</h5>
   <table class="table table-bordered table-condensed">
@@ -93,12 +93,14 @@
       <tr>
         <td><a class="xref" href="ZeepSDK.Communication.IComReceiver.html">IComReceiver</a></td>
         <td><span class="parametername">receiver</span></td>
-        <td>The delegate for when a message is received</td>
+        <td><p>The receiver that received the message</p>
+</td>
       </tr>
       <tr>
-        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><a class="xref" href="ZeepSDK.Communication.ComMessage.html">ComMessage</a></td>
         <td><span class="parametername">message</span></td>
-        <td>The delegate for when a message is received</td>
+        <td><p>The received message</p>
+</td>
       </tr>
     </tbody>
   </table>
@@ -111,10 +113,10 @@
               <div class="contribution">
                 <ul class="nav">
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.4.0-beta.1/apiSpec/new?filename=ZeepSDK_Communication_MessageReceivedDelegate.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.MessageReceivedDelegate%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_MessageReceivedDelegate.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.MessageReceivedDelegate%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
                   </li>
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.4.0-beta.1/ZeepSDK/Communication/CommunicationApi.cs/#L10" class="contribution-link">View Source</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComReceiver.cs/#L11" class="contribution-link">View Source</a>
                   </li>
                 </ul>
               </div>
