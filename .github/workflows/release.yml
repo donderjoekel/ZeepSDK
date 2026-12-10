@@ -1,0 +1,341 @@
+name: release
+
+# Pick a bump and a stage; everything else follows from the git tags.
+#
+#   version  latest stable tag + bump (+ stage iteration) → next version, fail early on bad setup
+#   build    Windows: tests → publish Release with that version and the Sentry DSN → verify → zip
+#   publish  version commit + tag on the exact commit that was built, GitHub release with generated notes
+#   modio    stable releases only: upload the zip with the generated notes as changelog
+#   nuget    push the package (pre-releases as a NuGet prerelease)
+#   docs     stable → site root, pre-release → /beta/
+#
+# Versioning mirrors donderjoekel/zeepkist-mod-workflows (used by the other mods), which ZeepSDK
+# can't call directly: it ships a Release build with the Sentry DSN baked in, keeps portable PDBs
+# instead of .mdb, and also publishes NuGet and docs.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to bump (from the latest stable tag)
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      stage:
+        description: stable goes to mod.io; alpha/beta/rc only create a GitHub pre-release
+        required: true
+        type: choice
+        default: stable
+        options:
+          - stable
+          - alpha
+          - beta
+          - rc
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: ZeepSDK/ZeepSDK.csproj
+  ASSEMBLY: ZeepSDK
+  MOD_ID: 3082296
+  DOTNET_NOLOGO: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      assembly-version: ${{ steps.next.outputs.assembly_version }}
+      prerelease: ${{ steps.next.outputs.prerelease }}
+      notes-start: ${{ steps.next.outputs.notes_start }}
+      sha: ${{ steps.next.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine next version
+        id: next
+        env:
+          BUMP: ${{ inputs.bump }}
+          STAGE: ${{ inputs.stage }}
+          MODIO_BEARER: ${{ secrets.MODIO_BEARER }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          case "$BUMP" in patch|minor|major) ;; *) fail "Unknown bump '$BUMP' (use patch, minor or major)" ;; esac
+          case "$STAGE" in
+            stable) stage_index=0 ;;
+            alpha) stage_index=1 ;;
+            beta) stage_index=2 ;;
+            rc) stage_index=3 ;;
+            *) fail "Unknown stage '$STAGE' (use stable, alpha, beta or rc)" ;;
+          esac
+
+          if [ "$STAGE" = stable ]; then
+            [ "$REF" = "refs/heads/$DEFAULT_BRANCH" ] || fail "Stable releases run from $DEFAULT_BRANCH only (got $REF). Pre-releases can run from any branch."
+            [ -n "$MODIO_BEARER" ] || fail "MODIO_BEARER secret is not available to this repository."
+          fi
+
+          # Tags may or may not carry a leading v; compare on the stripped version, keep the real tag name.
+          tags=$(git tag --list)
+          stable_line=$(printf '%s\n' "$tags" | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' \
+            | awk '{ v = $0; sub(/^v/, "", v); print v, $0 }' | sort -V -k1,1 | tail -n 1 || true)
+          [ -n "$stable_line" ] || fail "No stable tag (X.Y.Z) found."
+          read -r stable stable_tag <<< "$stable_line"
+
+          IFS=. read -r major minor patch <<< "$stable"
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          base="$major.$minor.$patch"
+
+          tag_exists() { git rev-parse -q --verify "refs/tags/$1" >/dev/null || git rev-parse -q --verify "refs/tags/v$1" >/dev/null; }
+
+          if [ "$STAGE" = stable ]; then
+            version="$base"
+            revision=0
+            prerelease=false
+            notes_start="$stable_tag"
+          else
+            escaped=$(printf '%s' "$base" | sed 's/\./\\./g')
+            last_line=$(printf '%s\n' "$tags" | grep -E "^v?${escaped}-${STAGE}\.[0-9]+$" \
+              | awk -F. '{ print $NF, $0 }' | sort -n -k1,1 | tail -n 1 || true)
+            if [ -n "$last_line" ]; then
+              read -r last _ <<< "$last_line"
+            else
+              last=0
+            fi
+            # Notes start at the newest pre-release of this version (any stage), else the last stable.
+            newest_pre=$(printf '%s\n' "$tags" | grep -E "^v?${escaped}-(alpha|beta|rc)\.[0-9]+$" \
+              | awk '{ split($0, p, "-"); split(p[2], s, "."); r = (s[1] == "alpha" ? 1 : s[1] == "beta" ? 2 : 3); print r * 100 + s[2], $0 }' \
+              | sort -n -k1,1 | tail -n 1 | cut -d' ' -f2 || true)
+            notes_start="${newest_pre:-$stable_tag}"
+            iteration=$((last + 1))
+            [ "$iteration" -le 99 ] || fail "Pre-release iteration would exceed 99 for $base-$STAGE."
+            version="$base-$STAGE.$iteration"
+            revision=$((stage_index * 100 + iteration))
+            prerelease=true
+          fi
+
+          tag_exists "$version" && fail "Tag $version already exists."
+
+          # Stable builds use the plain X.Y.Z; pre-releases get a fourth number BepInEx can order.
+          if [ "$prerelease" = true ]; then assembly_version="$base.$revision"; else assembly_version="$base"; fi
+
+          echo "Latest stable: $stable_tag → releasing $version (mod loader version $assembly_version)"
+          {
+            echo "version=$version"
+            echo "assembly_version=$assembly_version"
+            echo "prerelease=$prerelease"
+            echo "notes_start=$notes_start"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: windows-2025
+    outputs:
+      zip: ${{ steps.zip.outputs.name }}
+    env:
+      PACKAGE_DIR: C:\out\package
+      VERSION: ${{ needs.version.outputs.version }}
+      ASSEMBLY_VERSION: ${{ needs.version.outputs.assembly-version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Test
+        run: dotnet test ZeepSDK.Tests/ZeepSDK.Tests.csproj --no-restore -c Release
+
+      - name: Publish
+        shell: pwsh
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          dotnet publish $env:PROJECT --no-restore -c Release -o $env:PACKAGE_DIR "-p:Version=$env:ASSEMBLY_VERSION" "-p:SentryDsn=$env:SENTRY_DSN"
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
+
+      - name: Verify publish output
+        shell: pwsh
+        run: |
+          Get-ChildItem $env:PACKAGE_DIR | Format-Table Name, Length
+          foreach ($file in "$env:ASSEMBLY.dll", "$env:ASSEMBLY.pdb") {
+            if (-not (Test-Path (Join-Path $env:PACKAGE_DIR $file))) { throw "$file not found in publish output" }
+          }
+
+      - name: Zip build
+        id: zip
+        shell: pwsh
+        run: |
+          $name = "ZeepSDK-$env:VERSION.zip"
+          $dst = Join-Path 'C:\out' $name
+          if (Test-Path $dst) { Remove-Item $dst -Force }
+          # ZipFile writes '/' separators; Compress-Archive's backslashes break extraction on Linux.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($env:PACKAGE_DIR, $dst, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+          "name=$name" >> $env:GITHUB_OUTPUT
+          "path=$dst" >> $env:GITHUB_OUTPUT
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-package
+          path: ${{ steps.zip.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      notes: ${{ steps.release.outputs.notes }}
+    steps:
+      - name: Checkout built commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          path: source
+
+      # Stable: commit the version to the default branch and tag it, in one atomic push.
+      # Pre-release: the version commit is only reachable through its tag, so the branch stays clean.
+      - name: Commit version and push tag
+        working-directory: source
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ASSEMBLY_VERSION: ${{ needs.version.outputs.assembly-version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          perl -0pi -e '
+            my $v = $ENV{ASSEMBLY_VERSION};
+            s{<Version>[^<]*</Version>}{<Version>$v</Version>} or die "No <Version> in $ENV{PROJECT}\n";
+          ' "$PROJECT"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet; then
+            echo "$PROJECT already has <Version>$ASSEMBLY_VERSION</Version>"
+          else
+            git commit -q -am "chore: release $VERSION"
+          fi
+          git tag "$VERSION"
+
+          if [ "$PRERELEASE" = true ]; then
+            git push origin "refs/tags/$VERSION"
+          else
+            git push --atomic origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/$VERSION" \
+              || { echo "::error::Could not push to $DEFAULT_BRANCH. It may have moved during the build (re-run the release), or a branch rule blocks the push."; exit 1; }
+          fi
+
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          name: mod-package
+          path: package
+
+      - name: Create GitHub release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          ASSEMBLY_VERSION: ${{ needs.version.outputs.assembly-version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          NOTES_START: ${{ needs.version.outputs.notes-start }}
+          ZIP: package/${{ needs.build.outputs.zip }}
+        run: |
+          set -euo pipefail
+          args=(--repo "$REPO" --verify-tag --title "$VERSION" --generate-notes --notes-start-tag "$NOTES_START")
+          if [ "$PRERELEASE" = true ]; then
+            args+=(--prerelease)
+          else
+            args+=(--latest)
+          fi
+          gh release create "$VERSION" "$ZIP" "${args[@]}"
+
+          if [ "$PRERELEASE" = true ]; then
+            body=$(gh release view "$VERSION" --repo "$REPO" --json body --jq .body)
+            notes="Mod loader version: \`${ASSEMBLY_VERSION}\`"$'\n\n'"${body}"
+            gh release edit "$VERSION" --repo "$REPO" --notes "$notes"
+          fi
+
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "notes<<$delimiter"
+            gh release view "$VERSION" --repo "$REPO" --json body --jq .body
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  modio:
+    needs: [version, build, publish]
+    if: needs.version.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          name: mod-package
+          path: package
+
+      - name: Upload mod to mod.io
+        uses: Thundernerd/upload-mod-to-modio@v1.0.0
+        with:
+          bearer-token: ${{ secrets.MODIO_BEARER }}
+          game-id: 3213 # Zeepkist
+          mod-id: ${{ env.MOD_ID }}
+          active: true
+          changelog: ${{ needs.publish.outputs.notes }}
+          file-path: package/${{ needs.build.outputs.zip }}
+          version: ${{ needs.version.outputs.version }}
+
+  # Releases created with GITHUB_TOKEN don't trigger `release: published` workflows,
+  # so NuGet and docs are called directly once the tag exists.
+  nuget:
+    needs: [version, publish]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-nuget.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      assembly-version: ${{ needs.version.outputs.assembly-version }}
+      ref: ${{ needs.version.outputs.version }}
+
+  docs:
+    needs: [version, publish]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish-docs.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+      ref: ${{ needs.version.outputs.version }}
