@@ -114,10 +114,370 @@ public static class ChatCommandApi</code></pre>
 </h3>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_LocalChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.LocalChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_AddLocalChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_LocalChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.AddLocalChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.LocalChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L44">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L353">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_AddLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddLocalChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_AddLocalChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_LocalChatCommandCallbackDelegate_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddLocalChatCommand(System.String,System.String,System.String,ZeepSDK.ChatCommands.LocalChatCommandCallbackDelegate)">AddLocalChatCommand(string, string, string, LocalChatCommandCallbackDelegate)</h4>
+  <div class="markdown level1 summary"><p>Registers a local chat command and returns its registration. Dispose the registration to unregister the
+command and its aliases.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IChatCommandRegistration AddLocalChatCommand(string prefix, string command, string description, LocalChatCommandCallbackDelegate callback)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">prefix</span></td>
+        <td><p>The prefix to use for the command</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">command</span></td>
+        <td><p>The keyword for the command</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">description</span></td>
+        <td><p>The description for the command</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.LocalChatCommandCallbackDelegate.html">LocalChatCommandCallbackDelegate</a></td>
+        <td><span class="parametername">callback</span></td>
+        <td><p>The callback to invoke whenever the command gets used</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html">IChatCommandRegistration</a></td>
+        <td><p>The registration; <a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html#ZeepSDK_ChatCommands_IChatCommandRegistration_IsRegistered">IsRegistered</a> is false if registration failed.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_AddLocalChatCommand_ZeepSDK_ChatCommands_ILocalChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.AddLocalChatCommand(ZeepSDK.ChatCommands.ILocalChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L370">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_AddLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddLocalChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_AddLocalChatCommand_ZeepSDK_ChatCommands_ILocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddLocalChatCommand(ZeepSDK.ChatCommands.ILocalChatCommand)">AddLocalChatCommand(ILocalChatCommand)</h4>
+  <div class="markdown level1 summary"><p>Registers a local chat command and returns its registration. Dispose the registration to unregister the
+command and its aliases.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IChatCommandRegistration AddLocalChatCommand(ILocalChatCommand command)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.ILocalChatCommand.html">ILocalChatCommand</a></td>
+        <td><span class="parametername">command</span></td>
+        <td><p>The command to register</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html">IChatCommandRegistration</a></td>
+        <td><p>The registration; <a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html#ZeepSDK_ChatCommands_IChatCommandRegistration_IsRegistered">IsRegistered</a> is false if registration failed.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_AddMixedChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_MixedChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.AddMixedChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.MixedChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L411">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_AddMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddMixedChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_AddMixedChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_MixedChatCommandCallbackDelegate_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddMixedChatCommand(System.String,System.String,System.String,ZeepSDK.ChatCommands.MixedChatCommandCallbackDelegate)">AddMixedChatCommand(string, string, string, MixedChatCommandCallbackDelegate)</h4>
+  <div class="markdown level1 summary"><p>Registers a mixed chat command and returns its registration. Dispose the registration to unregister both
+the local and remote halves of the command and its aliases.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IChatCommandRegistration AddMixedChatCommand(string prefix, string command, string description, MixedChatCommandCallbackDelegate callback)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">prefix</span></td>
+        <td><p>The prefix for the command. Note: this should not start with a / as this does not work</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">command</span></td>
+        <td><p>The keyword for the command</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">description</span></td>
+        <td><p>The description for the command</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.MixedChatCommandCallbackDelegate.html">MixedChatCommandCallbackDelegate</a></td>
+        <td><span class="parametername">callback</span></td>
+        <td><p>The callback to invoke whenever the command gets used</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html">IChatCommandRegistration</a></td>
+        <td><p>The registration; <a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html#ZeepSDK_ChatCommands_IChatCommandRegistration_IsRegistered">IsRegistered</a> is false if registration failed.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_AddMixedChatCommand_ZeepSDK_ChatCommands_IMixedChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.AddMixedChatCommand(ZeepSDK.ChatCommands.IMixedChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L428">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_AddMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddMixedChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_AddMixedChatCommand_ZeepSDK_ChatCommands_IMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddMixedChatCommand(ZeepSDK.ChatCommands.IMixedChatCommand)">AddMixedChatCommand(IMixedChatCommand)</h4>
+  <div class="markdown level1 summary"><p>Registers a mixed chat command and returns its registration. Dispose the registration to unregister both
+the local and remote halves of the command and its aliases.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IChatCommandRegistration AddMixedChatCommand(IMixedChatCommand command)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IMixedChatCommand.html">IMixedChatCommand</a></td>
+        <td><span class="parametername">command</span></td>
+        <td><p>The command to register</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html">IChatCommandRegistration</a></td>
+        <td><p>The registration; <a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html#ZeepSDK_ChatCommands_IChatCommandRegistration_IsRegistered">IsRegistered</a> is false if registration failed.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_AddRemoteChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_RemoteChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.AddRemoteChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.RemoteChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L382">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_AddRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddRemoteChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_AddRemoteChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_RemoteChatCommandCallbackDelegate_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddRemoteChatCommand(System.String,System.String,System.String,ZeepSDK.ChatCommands.RemoteChatCommandCallbackDelegate)">AddRemoteChatCommand(string, string, string, RemoteChatCommandCallbackDelegate)</h4>
+  <div class="markdown level1 summary"><p>Registers a remote chat command and returns its registration. Dispose the registration to unregister the
+command.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IChatCommandRegistration AddRemoteChatCommand(string prefix, string command, string description, RemoteChatCommandCallbackDelegate callback)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">prefix</span></td>
+        <td><p>The prefix for the command. Note: this should not start with a / as this does not work</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">command</span></td>
+        <td><p>The keyword for the command</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
+        <td><span class="parametername">description</span></td>
+        <td><p>The description for the command</p>
+</td>
+      </tr>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.RemoteChatCommandCallbackDelegate.html">RemoteChatCommandCallbackDelegate</a></td>
+        <td><span class="parametername">callback</span></td>
+        <td><p>The callback to invoke whenever the command gets used</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html">IChatCommandRegistration</a></td>
+        <td><p>The registration; <a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html#ZeepSDK_ChatCommands_IChatCommandRegistration_IsRegistered">IsRegistered</a> is false if registration failed.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_AddRemoteChatCommand_ZeepSDK_ChatCommands_IRemoteChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.AddRemoteChatCommand(ZeepSDK.ChatCommands.IRemoteChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L399">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_AddRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddRemoteChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_AddRemoteChatCommand_ZeepSDK_ChatCommands_IRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.AddRemoteChatCommand(ZeepSDK.ChatCommands.IRemoteChatCommand)">AddRemoteChatCommand(IRemoteChatCommand)</h4>
+  <div class="markdown level1 summary"><p>Registers a remote chat command and returns its registration. Dispose the registration to unregister the
+command.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IChatCommandRegistration AddRemoteChatCommand(IRemoteChatCommand command)</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IRemoteChatCommand.html">IRemoteChatCommand</a></td>
+        <td><span class="parametername">command</span></td>
+        <td><p>The command to register</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="returns">Returns</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html">IChatCommandRegistration</a></td>
+        <td><p>The registration; <a class="xref" href="ZeepSDK.ChatCommands.IChatCommandRegistration.html#ZeepSDK_ChatCommands_IChatCommandRegistration_IsRegistered">IsRegistered</a> is false if registration failed.</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_LocalChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.LocalChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L44">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_LocalChatCommandCallbackDelegate_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand(System.String,System.String,System.String,ZeepSDK.ChatCommands.LocalChatCommandCallbackDelegate)">RegisterLocalChatCommand(string, string, string, LocalChatCommandCallbackDelegate)</h4>
@@ -166,10 +526,91 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_System_String_System_String_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias(System.String%2CSystem.String%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand%60%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L290">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L61">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand``1">RegisterLocalChatCommand&lt;TChatCommand&gt;()</h4>
+  <div class="markdown level1 summary"><p>Allows you to register a local chat command</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static void RegisterLocalChatCommand&lt;TChatCommand&gt;() where TChatCommand : ILocalChatCommand, new()</code></pre>
+  </div>
+  <h5 class="typeParameters">Type Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="parametername">TChatCommand</span></td>
+        <td><p>The type of the chat command to create a new instance of</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1___0_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand%60%601(%60%600)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L73">View Source</a>
+  </span>
+  <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand*"></a>
+  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1___0_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand``1(``0)">RegisterLocalChatCommand&lt;TChatCommand&gt;(TChatCommand)</h4>
+  <div class="markdown level1 summary"><p>Allows you to register a local chat command</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+  <h5 class="declaration">Declaration</h5>
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static void RegisterLocalChatCommand&lt;TChatCommand&gt;(TChatCommand command) where TChatCommand : ILocalChatCommand, new()</code></pre>
+  </div>
+  <h5 class="parameters">Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="xref">TChatCommand</span></td>
+        <td><span class="parametername">command</span></td>
+        <td><p>The command to register</p>
+</td>
+      </tr>
+    </tbody>
+  </table>
+  <h5 class="typeParameters">Type Parameters</h5>
+  <table class="table table-bordered table-condensed">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="parametername">TChatCommand</span></td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <span class="small pull-right mobile-hide">
+    <span class="divider">|</span>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_System_String_System_String_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias(System.String%2CSystem.String%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+  </span>
+  <span class="small pull-right mobile-hide">
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L227">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_System_String_System_String_System_String_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias(System.String,System.String,System.String)">RegisterLocalChatCommandAlias(string, string, string)</h4>
@@ -212,10 +653,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_ZeepSDK_ChatCommands_ILocalChatCommand_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias(ZeepSDK.ChatCommands.ILocalChatCommand%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_ZeepSDK_ChatCommands_ILocalChatCommand_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias(ZeepSDK.ChatCommands.ILocalChatCommand%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L260">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L197">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_ZeepSDK_ChatCommands_ILocalChatCommand_System_String_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias(ZeepSDK.ChatCommands.ILocalChatCommand,System.String)">RegisterLocalChatCommandAlias(ILocalChatCommand, string)</h4>
@@ -252,10 +693,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias__1_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias%60%601(System.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias__1_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias%60%601(System.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L326">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L263">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAlias__1_System_String_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAlias``1(System.String)">RegisterLocalChatCommandAlias&lt;TCommand&gt;(string)</h4>
@@ -302,10 +743,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_System_String_System_String_System_String___.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases(System.String%2CSystem.String%2CSystem.String%5B%5D)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_System_String_System_String_System_String___.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases(System.String%2CSystem.String%2CSystem.String%5B%5D)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L315">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L252">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_System_String_System_String_System_String___" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases(System.String,System.String,System.String[])">RegisterLocalChatCommandAliases(string, string, params string[])</h4>
@@ -348,10 +789,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_ZeepSDK_ChatCommands_ILocalChatCommand_System_String___.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases(ZeepSDK.ChatCommands.ILocalChatCommand%2CSystem.String%5B%5D)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_ZeepSDK_ChatCommands_ILocalChatCommand_System_String___.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases(ZeepSDK.ChatCommands.ILocalChatCommand%2CSystem.String%5B%5D)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L278">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L215">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_ZeepSDK_ChatCommands_ILocalChatCommand_System_String___" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases(ZeepSDK.ChatCommands.ILocalChatCommand,System.String[])">RegisterLocalChatCommandAliases(ILocalChatCommand, params string[])</h4>
@@ -388,10 +829,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases__1_System_String___.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases%60%601(System.String%5B%5D)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases__1_System_String___.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases%60%601(System.String%5B%5D)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L354">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L291">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommandAliases__1_System_String___" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommandAliases``1(System.String[])">RegisterLocalChatCommandAliases&lt;TCommand&gt;(params string[])</h4>
@@ -438,91 +879,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand%60%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_MixedChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.MixedChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L70">View Source</a>
-  </span>
-  <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand*"></a>
-  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand``1">RegisterLocalChatCommand&lt;TChatCommand&gt;()</h4>
-  <div class="markdown level1 summary"><p>Allows you to register a local chat command</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-  <h5 class="declaration">Declaration</h5>
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static void RegisterLocalChatCommand&lt;TChatCommand&gt;() where TChatCommand : ILocalChatCommand, new()</code></pre>
-  </div>
-  <h5 class="typeParameters">Type Parameters</h5>
-  <table class="table table-bordered table-condensed">
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><span class="parametername">TChatCommand</span></td>
-        <td><p>The type of the chat command to create a new instance of</p>
-</td>
-      </tr>
-    </tbody>
-  </table>
-  <span class="small pull-right mobile-hide">
-    <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1___0_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand%60%601(%60%600)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
-  </span>
-  <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L87">View Source</a>
-  </span>
-  <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand*"></a>
-  <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterLocalChatCommand__1___0_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterLocalChatCommand``1(``0)">RegisterLocalChatCommand&lt;TChatCommand&gt;(TChatCommand)</h4>
-  <div class="markdown level1 summary"><p>Allows you to register a local chat command</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-  <h5 class="declaration">Declaration</h5>
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static void RegisterLocalChatCommand&lt;TChatCommand&gt;(TChatCommand command) where TChatCommand : ILocalChatCommand, new()</code></pre>
-  </div>
-  <h5 class="parameters">Parameters</h5>
-  <table class="table table-bordered table-condensed">
-    <thead>
-      <tr>
-        <th>Type</th>
-        <th>Name</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><span class="xref">TChatCommand</span></td>
-        <td><span class="parametername">command</span></td>
-        <td><p>The command to register</p>
-</td>
-      </tr>
-    </tbody>
-  </table>
-  <h5 class="typeParameters">Type Parameters</h5>
-  <table class="table table-bordered table-condensed">
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>Description</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><span class="parametername">TChatCommand</span></td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-  <span class="small pull-right mobile-hide">
-    <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_MixedChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.MixedChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
-  </span>
-  <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L170">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L132">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_MixedChatCommandCallbackDelegate_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand(System.String,System.String,System.String,ZeepSDK.ChatCommands.MixedChatCommandCallbackDelegate)">RegisterMixedChatCommand(string, string, string, MixedChatCommandCallbackDelegate)</h4>
@@ -571,10 +931,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand__1.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand%60%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand__1.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand%60%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L196">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L149">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand__1" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand``1">RegisterMixedChatCommand&lt;TChatCommand&gt;()</h4>
@@ -603,10 +963,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand__1___0_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand%60%601(%60%600)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand__1___0_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand%60%601(%60%600)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L213">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L161">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterMixedChatCommand__1___0_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterMixedChatCommand``1(``0)">RegisterMixedChatCommand&lt;TChatCommand&gt;(TChatCommand)</h4>
@@ -652,10 +1012,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_RemoteChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.RemoteChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_RemoteChatCommandCallbackDelegate_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand(System.String%2CSystem.String%2CSystem.String%2CZeepSDK.ChatCommands.RemoteChatCommandCallbackDelegate)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L107">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L88">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand_System_String_System_String_System_String_ZeepSDK_ChatCommands_RemoteChatCommandCallbackDelegate_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand(System.String,System.String,System.String,ZeepSDK.ChatCommands.RemoteChatCommandCallbackDelegate)">RegisterRemoteChatCommand(string, string, string, RemoteChatCommandCallbackDelegate)</h4>
@@ -704,10 +1064,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand__1.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand%60%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand__1.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand%60%601%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L133">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L105">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand__1" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand``1">RegisterRemoteChatCommand&lt;TChatCommand&gt;()</h4>
@@ -736,10 +1096,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand__1___0_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand%60%601(%60%600)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand__1___0_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand%60%601(%60%600)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L150">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L117">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_RegisterRemoteChatCommand__1___0_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.RegisterRemoteChatCommand``1(``0)">RegisterRemoteChatCommand&lt;TChatCommand&gt;(TChatCommand)</h4>
@@ -785,14 +1145,15 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommand_ZeepSDK_ChatCommands_ILocalChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommand(ZeepSDK.ChatCommands.ILocalChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommand_ZeepSDK_ChatCommands_ILocalChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommand(ZeepSDK.ChatCommands.ILocalChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L230">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L174">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommand_ZeepSDK_ChatCommands_ILocalChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommand(ZeepSDK.ChatCommands.ILocalChatCommand)">UnregisterLocalChatCommand(ILocalChatCommand)</h4>
-  <div class="markdown level1 summary"><p>Unregisters a local chat command and any aliases registered for it.</p>
+  <div class="markdown level1 summary"><p>Unregisters a local chat command and any aliases registered for it.
+If the command is a mixed command, its remote half is unregistered as well.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
@@ -819,10 +1180,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_System_String_System_String_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias(System.String%2CSystem.String%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_System_String_System_String_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias(System.String%2CSystem.String%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L381">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L325">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_System_String_System_String_System_String_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias(System.String,System.String,System.String)">UnregisterLocalChatCommandAlias(string, string, string)</h4>
@@ -865,10 +1226,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_ZeepSDK_ChatCommands_ILocalChatCommand_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias(ZeepSDK.ChatCommands.ILocalChatCommand%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_ZeepSDK_ChatCommands_ILocalChatCommand_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias(ZeepSDK.ChatCommands.ILocalChatCommand%2CSystem.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L366">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L303">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterLocalChatCommandAlias_ZeepSDK_ChatCommands_ILocalChatCommand_System_String_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterLocalChatCommandAlias(ZeepSDK.ChatCommands.ILocalChatCommand,System.String)">UnregisterLocalChatCommandAlias(ILocalChatCommand, string)</h4>
@@ -905,10 +1266,10 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterMixedChatCommand_ZeepSDK_ChatCommands_IMixedChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterMixedChatCommand(ZeepSDK.ChatCommands.IMixedChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterMixedChatCommand_ZeepSDK_ChatCommands_IMixedChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterMixedChatCommand(ZeepSDK.ChatCommands.IMixedChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L249">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L189">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterMixedChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterMixedChatCommand_ZeepSDK_ChatCommands_IMixedChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterMixedChatCommand(ZeepSDK.ChatCommands.IMixedChatCommand)">UnregisterMixedChatCommand(IMixedChatCommand)</h4>
@@ -939,14 +1300,15 @@ public static class ChatCommandApi</code></pre>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterRemoteChatCommand_ZeepSDK_ChatCommands_IRemoteChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterRemoteChatCommand(ZeepSDK.ChatCommands.IRemoteChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi_UnregisterRemoteChatCommand_ZeepSDK_ChatCommands_IRemoteChatCommand_.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi.UnregisterRemoteChatCommand(ZeepSDK.ChatCommands.IRemoteChatCommand)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L240">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L182">View Source</a>
   </span>
   <a id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterRemoteChatCommand*"></a>
   <h4 id="ZeepSDK_ChatCommands_ChatCommandApi_UnregisterRemoteChatCommand_ZeepSDK_ChatCommands_IRemoteChatCommand_" data-uid="ZeepSDK.ChatCommands.ChatCommandApi.UnregisterRemoteChatCommand(ZeepSDK.ChatCommands.IRemoteChatCommand)">UnregisterRemoteChatCommand(IRemoteChatCommand)</h4>
-  <div class="markdown level1 summary"><p>Unregisters a remote chat command</p>
+  <div class="markdown level1 summary"><p>Unregisters a remote chat command.
+If the command is a mixed command, its local half and its aliases are unregistered as well.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
@@ -980,10 +1342,10 @@ public static class ChatCommandApi</code></pre>
               <div class="contribution">
                 <ul class="nav">
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_ChatCommands_ChatCommandApi.md&amp;value=---%0Auid%3A%20ZeepSDK.ChatCommands.ChatCommandApi%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
                   </li>
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L14" class="contribution-link">View Source</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/ChatCommands/ChatCommandApi.cs/#L14" class="contribution-link">View Source</a>
                   </li>
                 </ul>
               </div>

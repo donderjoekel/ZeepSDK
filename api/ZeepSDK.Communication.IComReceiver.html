@@ -9,7 +9,7 @@
       <meta name="viewport" content="width=device-width">
       <meta name="title" content="Interface IComReceiver ">
     
-    <meta name="description" content="A receiver that can listen for messages from senders">
+    <meta name="description" content="Listens for messages sent by a specific mod. Dispose it to stop listening.">
       <link rel="shortcut icon" href="../favicon.ico">
       <link rel="stylesheet" href="../styles/docfx.vendor.min.css">
       <link rel="stylesheet" href="../styles/docfx.css">
@@ -71,13 +71,13 @@
 
 
   <h1 id="ZeepSDK_Communication_IComReceiver" data-uid="ZeepSDK.Communication.IComReceiver" class="text-break">Interface IComReceiver</h1>
-  <div class="markdown level0 summary"><p>A receiver that can listen for messages from senders</p>
+  <div class="markdown level0 summary"><p>Listens for messages sent by a specific mod. Dispose it to stop listening.</p>
 </div>
   <div class="markdown level0 conceptual"></div>
   <div class="inheritedMembers">
     <h5>Inherited Members</h5>
     <div>
-      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1.equals">IEquatable&lt;IComReceiver&gt;.Equals(IComReceiver)</a>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable.dispose">IDisposable.Dispose()</a>
     </div>
   </div>
   <h6><strong>Namespace</strong>: <a class="xref" href="ZeepSDK.html">ZeepSDK</a>.<a class="xref" href="ZeepSDK.Communication.html">Communication</a></h6>
@@ -85,25 +85,29 @@
   <h5 id="ZeepSDK_Communication_IComReceiver_syntax">Syntax</h5>
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">[PublicAPI]
-public interface IComReceiver : IEquatable&lt;IComReceiver&gt;</code></pre>
+public interface IComReceiver : IDisposable</code></pre>
   </div>
+  <h5 id="ZeepSDK_Communication_IComReceiver_remarks"><strong>Remarks</strong></h5>
+  <div class="markdown level0 remarks"><p>Messages are delivered synchronously on the thread that sent them. Messages sent before
+the receiver was created are not delivered.</p>
+</div>
   <h3 id="properties">Properties
 </h3>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_Guid.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.Guid%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_IsDisposed.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.IsDisposed%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/Communication/IComReceiver.cs/#L15">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComReceiver.cs/#L36">View Source</a>
   </span>
-  <a id="ZeepSDK_Communication_IComReceiver_Guid_" data-uid="ZeepSDK.Communication.IComReceiver.Guid*"></a>
-  <h4 id="ZeepSDK_Communication_IComReceiver_Guid" data-uid="ZeepSDK.Communication.IComReceiver.Guid">Guid</h4>
-  <div class="markdown level1 summary"><p>The identifier of this receiver</p>
+  <a id="ZeepSDK_Communication_IComReceiver_IsDisposed_" data-uid="ZeepSDK.Communication.IComReceiver.IsDisposed*"></a>
+  <h4 id="ZeepSDK_Communication_IComReceiver_IsDisposed" data-uid="ZeepSDK.Communication.IComReceiver.IsDisposed">IsDisposed</h4>
+  <div class="markdown level1 summary"><p>Whether this receiver has been disposed and no longer receives messages</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">Guid Guid { get; }</code></pre>
+    <pre><code class="lang-csharp hljs">bool IsDisposed { get; }</code></pre>
   </div>
   <h5 class="propertyValue">Property Value</h5>
   <table class="table table-bordered table-condensed">
@@ -115,26 +119,26 @@ public interface IComReceiver : IEquatable&lt;IComReceiver&gt;</code></pre>
     </thead>
     <tbody>
       <tr>
-        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></td>
+        <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></td>
         <td></td>
       </tr>
     </tbody>
   </table>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_ModIdentifier.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.ModIdentifier%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_SourceModGuid.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.SourceModGuid%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/Communication/IComReceiver.cs/#L20">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComReceiver.cs/#L26">View Source</a>
   </span>
-  <a id="ZeepSDK_Communication_IComReceiver_ModIdentifier_" data-uid="ZeepSDK.Communication.IComReceiver.ModIdentifier*"></a>
-  <h4 id="ZeepSDK_Communication_IComReceiver_ModIdentifier" data-uid="ZeepSDK.Communication.IComReceiver.ModIdentifier">ModIdentifier</h4>
-  <div class="markdown level1 summary"><p>The identifier of the mod that is sending the message</p>
+  <a id="ZeepSDK_Communication_IComReceiver_SourceModGuid_" data-uid="ZeepSDK.Communication.IComReceiver.SourceModGuid*"></a>
+  <h4 id="ZeepSDK_Communication_IComReceiver_SourceModGuid" data-uid="ZeepSDK.Communication.IComReceiver.SourceModGuid">SourceModGuid</h4>
+  <div class="markdown level1 summary"><p>The <span class="xref">GUID</span> of the mod this receiver listens to</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">string ModIdentifier { get; }</code></pre>
+    <pre><code class="lang-csharp hljs">string SourceModGuid { get; }</code></pre>
   </div>
   <h5 class="propertyValue">Property Value</h5>
   <table class="table table-bordered table-condensed">
@@ -151,39 +155,34 @@ public interface IComReceiver : IEquatable&lt;IComReceiver&gt;</code></pre>
       </tr>
     </tbody>
   </table>
-  <h3 id="methods">Methods
-</h3>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_ProcessMessage_System_String_.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.ProcessMessage(System.String)%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_Topic.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.Topic%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/Communication/IComReceiver.cs/#L31">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComReceiver.cs/#L31">View Source</a>
   </span>
-  <a id="ZeepSDK_Communication_IComReceiver_ProcessMessage_" data-uid="ZeepSDK.Communication.IComReceiver.ProcessMessage*"></a>
-  <h4 id="ZeepSDK_Communication_IComReceiver_ProcessMessage_System_String_" data-uid="ZeepSDK.Communication.IComReceiver.ProcessMessage(System.String)">ProcessMessage(string)</h4>
-  <div class="markdown level1 summary"><p>The method that will be invoked to process, and in turn dispatch, the message</p>
+  <a id="ZeepSDK_Communication_IComReceiver_Topic_" data-uid="ZeepSDK.Communication.IComReceiver.Topic*"></a>
+  <h4 id="ZeepSDK_Communication_IComReceiver_Topic" data-uid="ZeepSDK.Communication.IComReceiver.Topic">Topic</h4>
+  <div class="markdown level1 summary"><p>The topic this receiver is filtered on, or null if it receives messages on all topics</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">void ProcessMessage(string message)</code></pre>
+    <pre><code class="lang-csharp hljs">string Topic { get; }</code></pre>
   </div>
-  <h5 class="parameters">Parameters</h5>
+  <h5 class="propertyValue">Property Value</h5>
   <table class="table table-bordered table-condensed">
     <thead>
       <tr>
         <th>Type</th>
-        <th>Name</th>
         <th>Description</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></td>
-        <td><span class="parametername">message</span></td>
-        <td><p>The message to process</p>
-</td>
+        <td></td>
       </tr>
     </tbody>
   </table>
@@ -191,13 +190,13 @@ public interface IComReceiver : IEquatable&lt;IComReceiver&gt;</code></pre>
 </h3>
   <span class="small pull-right mobile-hide">
     <span class="divider">|</span>
-    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_MessageReceived.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.MessageReceived%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver_MessageReceived.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver.MessageReceived%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">Edit this page</a>
   </span>
   <span class="small pull-right mobile-hide">
-    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/Communication/IComReceiver.cs/#L25">View Source</a>
+    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComReceiver.cs/#L41">View Source</a>
   </span>
   <h4 id="ZeepSDK_Communication_IComReceiver_MessageReceived" data-uid="ZeepSDK.Communication.IComReceiver.MessageReceived">MessageReceived</h4>
-  <div class="markdown level1 summary"><p>The event that is triggered when a message is received</p>
+  <div class="markdown level1 summary"><p>Triggered when a message is received</p>
 </div>
   <div class="markdown level1 conceptual"></div>
   <h5 class="declaration">Declaration</h5>
@@ -228,10 +227,10 @@ public interface IComReceiver : IEquatable&lt;IComReceiver&gt;</code></pre>
               <div class="contribution">
                 <ul class="nav">
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/new/2.7.6/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/new/main/apiSpec/new?filename=ZeepSDK_Communication_IComReceiver.md&amp;value=---%0Auid%3A%20ZeepSDK.Communication.IComReceiver%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A" class="contribution-link">Edit this page</a>
                   </li>
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/ZeepSDK/Communication/IComReceiver.cs/#L9" class="contribution-link">View Source</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/ZeepSDK/Communication/IComReceiver.cs/#L20" class="contribution-link">View Source</a>
                   </li>
                 </ul>
               </div>

@@ -395,6 +395,22 @@ private void OnDestroy()
     ChatCommandApi.UnregisterLocalChatCommand(myCommand);
 }
 </code></pre>
+<p>Alternatively, register with <code>AddLocalChatCommand</code> and keep the returned registration. Disposing it removes the command and its aliases:</p>
+<pre><code class="lang-csharp">private IChatCommandRegistration registration;
+
+private void Awake()
+{
+    registration = ChatCommandApi.AddLocalChatCommand(&quot;/&quot;, &quot;hello&quot;, &quot;Says hello&quot;, OnHelloCommand);
+}
+
+private void OnDestroy()
+{
+    registration.Dispose();
+}
+</code></pre>
+<p><code>AddRemoteChatCommand</code> and <code>AddMixedChatCommand</code> work the same way; disposing a mixed registration removes both its local and remote halves.</p>
+<h2 id="overlapping-commands">Overlapping Commands</h2>
+<p>When more than one command matches a message, the command with the longest trigger (prefix + command text) runs. For example, with <code>!help</code> and <code>!help me</code> registered, <code>!help me now</code> runs <code>!help me</code> with the argument <code>now</code>, and <code>!help you</code> runs <code>!help</code>. Commands with equally long triggers run in registration order. Local and remote commands follow the same rule.</p>
 <h2 id="summary">Summary</h2>
 <ul>
 <li><strong>Callback Delegate Method</strong>: Best for simple, one-off commands</li>
@@ -414,7 +430,7 @@ private void OnDestroy()
               <div class="contribution">
                 <ul class="nav">
                   <li>
-                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/2.7.6/docs/articles/local-chat-commands.md/#L1" class="contribution-link">Edit this page</a>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/docs/articles/local-chat-commands.md/#L1" class="contribution-link">Edit this page</a>
                   </li>
                 </ul>
               </div>

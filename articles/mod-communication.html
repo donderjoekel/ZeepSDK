@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<!--[if IE]><![endif]-->
+<html>
+
+  <head>
+    <meta charset="utf-8">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+      <title>Communicating Between Mods </title>
+      <meta name="viewport" content="width=device-width">
+      <meta name="title" content="Communicating Between Mods ">
+    
+    
+      <link rel="shortcut icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../styles/docfx.vendor.min.css">
+      <link rel="stylesheet" href="../styles/docfx.css">
+      <link rel="stylesheet" href="../styles/main.css">
+      <meta property="docfx:navrel" content="../toc.html">
+      <meta property="docfx:tocrel" content="toc.html">
+    
+    
+    
+  </head>
+  <body data-spy="scroll" data-target="#affix" data-offset="120">
+    <div id="wrapper">
+      <header>
+
+        <nav id="autocollapse" class="navbar navbar-inverse ng-scope" role="navigation">
+          <div class="container">
+            <div class="navbar-header">
+              <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#navbar">
+                <span class="sr-only">Toggle navigation</span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+                <span class="icon-bar"></span>
+              </button>
+
+              <a class="navbar-brand" href="../index.html">
+                <img id="logo" class="svg" src="../logo.svg" alt="">
+              </a>
+            </div>
+            <div class="collapse navbar-collapse" id="navbar">
+              <form class="navbar-form navbar-right" role="search" id="search">
+                <div class="form-group">
+                  <input type="text" class="form-control" id="search-query" placeholder="Search" autocomplete="off">
+                </div>
+              </form>
+            </div>
+          </div>
+        </nav>
+
+        <div class="subnav navbar navbar-default">
+          <div class="container hide-when-search" id="breadcrumb">
+            <ul class="breadcrumb">
+              <li></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+      <div role="main" class="container body-content hide-when-search">
+
+        <div class="sidenav hide-when-search">
+          <a class="btn toc-toggle collapse" data-toggle="collapse" href="#sidetoggle" aria-expanded="false" aria-controls="sidetoggle">Show / Hide Table of Contents</a>
+          <div class="sidetoggle collapse" id="sidetoggle">
+            <div id="sidetoc"></div>
+          </div>
+        </div>
+        <div class="article row grid-right">
+          <div class="col-md-10">
+            <article class="content wrap" id="_content" data-uid="">
+<h1 id="communicating-between-mods">Communicating Between Mods</h1>
+
+<p>The Communication API lets one mod send messages that other mods can listen to, without either mod needing a compile-time reference to the other.</p>
+<h2 id="overview">Overview</h2>
+<ul>
+<li>A mod creates an <code>IComSender</code> for itself and sends messages on named <strong>topics</strong>.</li>
+<li>Other mods create an <code>IComReceiver</code> for that mod's GUID, optionally filtered on a single topic.</li>
+<li>Each message is a <code>ComMessage</code> with the sender's GUID, the topic, and a string payload.</li>
+</ul>
+<h2 id="sending-messages">Sending messages</h2>
+<pre><code class="lang-csharp">using BepInEx;
+using ZeepSDK.Communication;
+
+[BepInPlugin(&quot;com.example.timer&quot;, &quot;Timer&quot;, &quot;1.0.0&quot;)]
+public class TimerMod : BaseUnityPlugin
+{
+    private IComSender sender;
+
+    private void Awake()
+    {
+        sender = CommunicationApi.CreateSender(this);
+    }
+
+    private void OnFinished(float time)
+    {
+        // Plain string payload
+        sender.Send(&quot;finished&quot;, time.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        // Or serialize an object as json
+        sender.SendJson(&quot;split&quot;, new SplitData { Checkpoint = 3, Time = time });
+    }
+}
+</code></pre>
+<h2 id="receiving-messages">Receiving messages</h2>
+<pre><code class="lang-csharp">using BepInEx;
+using ZeepSDK.Communication;
+
+[BepInPlugin(&quot;com.example.overlay&quot;, &quot;Overlay&quot;, &quot;1.0.0&quot;)]
+[BepInDependency(&quot;com.example.timer&quot;, BepInDependency.DependencyFlags.SoftDependency)]
+public class OverlayMod : BaseUnityPlugin
+{
+    private IComReceiver splitReceiver;
+
+    private void Awake()
+    {
+        // Only receive messages on the &quot;split&quot; topic. Omit the topic to receive everything.
+        splitReceiver = CommunicationApi.CreateReceiver(&quot;com.example.timer&quot;, &quot;split&quot;);
+        splitReceiver.MessageReceived += OnSplit;
+    }
+
+    private void OnSplit(IComReceiver receiver, ComMessage message)
+    {
+        if (message.TryReadJson(out SplitData data))
+        {
+            Logger.LogInfo($&quot;Checkpoint {data.Checkpoint}: {data.Time}&quot;);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        splitReceiver.Dispose();
+    }
+}
+</code></pre>
+<p>Both mods define their own <code>SplitData</code> class with matching property names; only the json crosses the boundary.</p>
+<h2 id="things-to-know">Things to know</h2>
+<ul>
+<li><strong>Delivery is synchronous.</strong> <code>Send</code> invokes every matching receiver on the calling thread before returning. If you send from a background thread, your handlers run on that thread too.</li>
+<li><strong>No history.</strong> Receivers only get messages sent after they were created. Mods load one after another, so a message sent from a sender's <code>Awake</code> can be missed by mods that load later. Create receivers in <code>Awake</code>, and send messages from game events rather than during plugin startup.</li>
+<li><strong>Errors are isolated.</strong> An exception thrown by a handler is logged and does not reach the sender or other handlers.</li>
+<li><strong>Disposing is safe anywhere</strong>, including inside a <code>MessageReceived</code> handler.</li>
+</ul>
+
+</article>
+          </div>
+
+          <div class="hidden-sm col-md-2" role="complementary">
+            <div class="sideaffix">
+              <div class="contribution">
+                <ul class="nav">
+                  <li>
+                    <a href="https://github.com/donderjoekel/ZeepSDK/blob/main/docs/articles/mod-communication.md/#L1" class="contribution-link">Edit this page</a>
+                  </li>
+                </ul>
+              </div>
+              <nav class="bs-docs-sidebar hidden-print hidden-xs hidden-sm affix" id="affix">
+                <h5>In this article</h5>
+                <div></div>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="grad-bottom"></div>
+        <div class="footer">
+          <div class="container">
+            <span class="pull-right">
+              <a href="#top">Back to top</a>
+            </span>
+      
+      <span>Generated by <strong>DocFX</strong></span>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="text/javascript" src="../styles/docfx.vendor.min.js"></script>
+    <script type="text/javascript" src="../styles/docfx.js"></script>
+    <script type="text/javascript" src="../styles/main.js"></script>
+  </body>
+</html>
