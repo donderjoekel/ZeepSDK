@@ -1,12 +1,28 @@
 name: Publish DocFX
 
+# Called by release.yml. Run it by hand to rebuild docs without releasing.
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      version:
+        description: Version label for the beta banner
+        required: false
+        default: ''
+        type: string
+      prerelease:
+        description: Deploy to the beta docs path instead of the stable site root
+        required: false
+        default: false
+        type: boolean
+      ref:
+        description: Git ref to build the docs from
+        required: false
+        default: ''
+        type: string
   workflow_dispatch:
     inputs:
       version:
-        description: Documentation version label for beta banner (e.g. 2.4.0-beta.1). Required when prerelease is true.
+        description: Documentation version label for beta banner (e.g. 2.4.0-beta.1)
         required: false
       prerelease:
         description: Deploy to the beta docs path instead of the stable site root
@@ -22,40 +38,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Determine docs channel
-        id: channel
-        shell: bash
-        run: |
-          if [ "${{ github.event_name }}" = "release" ] && [ "${{ github.event.release.prerelease }}" = "true" ]; then
-            echo "beta=true" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.prerelease }}" = "true" ]; then
-            echo "beta=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "beta=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Extract version
-        id: version
-        if: github.event_name == 'release' || github.event.inputs.version != ''
-        uses: ./.github/actions/extract-release-version
         with:
-          tag_name: ${{ github.event.release.tag_name }}
-          version_input: ${{ github.event.inputs.version }}
+          ref: ${{ inputs.ref }}
 
-      - name: Resolve docs version label
+      - name: Resolve docs channel and version label
         id: docs_version
+        env:
+          VERSION: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
         shell: bash
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          if [ -z "$VERSION" ] && [ -n "${{ github.event.release.tag_name }}" ]; then
-            VERSION="${{ github.event.release.tag_name }}"
-            VERSION="${VERSION#v}"
-          fi
-          if [ -z "$VERSION" ]; then
-            VERSION="pre-release"
-          fi
-          echo "label=$VERSION" >> "$GITHUB_OUTPUT"
+          VERSION="${VERSION#v}"
+          echo "label=${VERSION:-pre-release}" >> "$GITHUB_OUTPUT"
+          echo "beta=$PRERELEASE" >> "$GITHUB_OUTPUT"
 
       - name: Dotnet Setup
         uses: actions/setup-dotnet@v4
@@ -63,7 +58,7 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Prepare beta docs
-        if: steps.channel.outputs.beta == 'true'
+        if: steps.docs_version.outputs.beta == 'true'
         shell: bash
         run: |
           BANNER="> **Beta documentation** for version ${{ steps.docs_version.outputs.label }} — You are viewing docs for a pre-release version. [Stable documentation](../index.html)"
@@ -76,7 +71,7 @@ jobs:
       - run: docfx docs/docfx.json
 
       - name: Deploy stable docs
-        if: steps.channel.outputs.beta != 'true'
+        if: steps.docs_version.outputs.beta != 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -84,7 +79,7 @@ jobs:
           keep_files: true
 
       - name: Deploy beta docs
-        if: steps.channel.outputs.beta == 'true'
+        if: steps.docs_version.outputs.beta == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}

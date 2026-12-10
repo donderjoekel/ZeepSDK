@@ -1,89 +1,65 @@
 # Releasing ZeepSDK
 
-This guide describes how to publish stable and beta releases of ZeepSDK.
+Releases come from one workflow: **Actions → release → Run workflow**. Pick:
 
-## Overview
+- **bump**: `patch`, `minor` or `major`, applied to the latest stable tag
+- **stage**: `stable`, or `alpha` / `beta` / `rc` for a pre-release
 
-| Release type | GitHub pre-release | NuGet | mod.io | GitHub release asset | Docs |
-|--------------|-------------------|-------|--------|---------------------|------|
-| **Stable** | unchecked | stable version | uploaded | — | site root |
-| **Beta** | checked | prerelease version | skipped | zip attached | `/beta/` subpath |
+The workflow works out the version from the git tags, builds and tests it, tags it, creates the GitHub release with generated release notes, and publishes everywhere. Don't create tags or releases by hand.
 
-Beta releases are published to NuGet with a semver prerelease label (for example `2.4.0-beta.1`). They do **not** become the default package version when someone runs `dotnet add package ZeepSDK` without specifying a version.
+| Latest tags | bump + stage | Result |
+|---|---|---|
+| `2.7.6` | patch + stable | `2.7.7` |
+| `2.7.6` | minor + beta | `2.8.0-beta.1` |
+| `2.7.6`, `2.8.0-beta.1` | minor + beta | `2.8.0-beta.2` |
+| `2.7.6`, `2.8.0-beta.2` | minor + stable | `2.8.0` |
 
-## Beta release
+Stable releases must run from `main`. Pre-releases can run from any branch, which you pick under *Use workflow from*.
 
-1. Merge the changes you want to test into `main`.
-2. Create a GitHub release:
-   - Tag: `v2.4.0-beta.1` (or the next beta number)
-   - Check **Set as a pre-release**
-   - Write a changelog describing what testers should verify
-3. Publishing happens automatically when the release is published:
-   - **NuGet**: `ZeepSDK` version `2.4.0-beta.1` is pushed to [nuget.org](https://www.nuget.org/packages/ZeepSDK)
-   - **Docs**: deployed to [beta documentation](https://donderjoekel.github.io/ZeepSDK/beta/)
-   - **GitHub release asset**: the build zip is attached to the release for manual testing
-   - **mod.io**: not updated
+## Where things go
 
-### Installing a beta NuGet package
+| | Stable | Pre-release (alpha / beta / rc) |
+|---|---|---|
+| GitHub release | latest release, zip attached | pre-release, zip attached |
+| mod.io | uploaded, notes as changelog | skipped |
+| NuGet | stable version | prerelease version (e.g. `2.8.0-beta.1`) |
+| Docs | site root | [`/beta/`](https://donderjoekel.github.io/ZeepSDK/beta/) |
+| `main` | gets a `chore: release X.Y.Z` commit | unchanged (version commit only reachable through the tag) |
 
-```bash
-dotnet add package ZeepSDK --version 2.4.0-beta.1
-```
+Release notes are GitHub's generated notes since the previous tag: the last stable for a stable release, or the newest pre-release of the same version for a pre-release. Edit the GitHub release afterwards if you want to polish them; mod.io keeps the generated version.
 
-### Manual beta workflows
+## Versions
 
-You can also trigger workflows manually from the Actions tab:
+Git tags decide the next version, and each release writes it into `<Version>` in `ZeepSDK/ZeepSDK.csproj`. Don't edit `<Version>` by hand; the `version-check` workflow rejects PRs that do.
 
-- **Publish NuGet Package**: provide a version such as `2.4.0-beta.1`
-- **Publish DocFX**: enable **prerelease** and optionally provide the version for the beta banner
-- **Release**: use **dry run** to build a zip without uploading to mod.io
+BepInEx needs a numeric version, so pre-releases get a fourth number in the DLL: alpha → `.1xx`, beta → `.2xx`, rc → `.3xx`, where `xx` is the iteration. `2.8.0-beta.2` is `2.8.0.202` in the mod and `2.8.0-beta.2` on NuGet.
 
-## Stable release
+## Retrying a failed step
 
-1. Create a GitHub release:
-   - Tag: `v2.4.0`
-   - Leave **Set as a pre-release** unchecked
-   - Write release notes
-2. Publishing happens automatically:
-   - **NuGet**: stable package pushed to nuget.org
-   - **Docs**: deployed to the [stable documentation site](https://donderjoekel.github.io/ZeepSDK/)
-   - **mod.io**: build uploaded and set active for automatic updates
+If something fails after the tag was pushed:
 
-## Version tags
+- **NuGet**: run **Publish NuGet Package** by hand with the tag (e.g. `2.8.0`). Pushes skip versions that already exist.
+- **Docs**: run **Publish DocFX** by hand from the tag, with **prerelease** and the version set for a pre-release.
+- **mod.io**: re-run the failed `modio` job from the release run.
 
-Use semantic versioning:
-
-- Stable: `v2.4.0`
-- Beta: `v2.4.0-beta.1`, `v2.4.0-beta.2`, and so on
-
-The leading `v` in the GitHub tag is optional in workflow inputs but recommended for release tags. Workflows strip it before setting the project version.
+If it fails before the tag was pushed, nothing was published; fix the cause and run the release again.
 
 ## Workflows
 
 | Workflow | File | Trigger |
-|----------|------|---------|
-| Release | `.github/workflows/publish-release.yml` | GitHub release, manual |
-| Publish NuGet Package | `.github/workflows/publish-nuget.yml` | GitHub release, manual |
-| Publish DocFX | `.github/workflows/publish-docs.yml` | GitHub release, manual |
-
-All three workflows read the version from the release tag or from the manual `version` input.
-
-## Promoting beta to stable
-
-There is no automatic promotion. When the beta is ready:
-
-1. Create a new **stable** GitHub release with the final version tag (for example `v2.4.0`).
-2. Leave the old pre-release on GitHub for history, or delete it if you no longer want it visible.
+|---|---|---|
+| release | `.github/workflows/release.yml` | manual |
+| Publish NuGet Package | `.github/workflows/publish-nuget.yml` | called by release, manual retry |
+| Publish DocFX | `.github/workflows/publish-docs.yml` | called by release, manual |
+| version-check | `.github/workflows/version-check.yml` | pull requests |
 
 ## Verification checklist
 
-After a beta release:
+After a pre-release:
 
-- [ ] NuGet lists `2.4.0-beta.1` as a prerelease
-- [ ] `dotnet add package ZeepSDK` still resolves the latest stable version
+- [ ] NuGet lists the prerelease, and `dotnet add package ZeepSDK` still resolves the latest stable
 - [ ] mod.io was not updated
-- [ ] Beta docs are live under `/beta/`
-- [ ] Stable docs at the site root are unchanged
+- [ ] Beta docs are live under `/beta/`, stable docs unchanged
 - [ ] The zip is attached to the GitHub pre-release
 
 After a stable release:
@@ -91,3 +67,4 @@ After a stable release:
 - [ ] NuGet lists the new stable version
 - [ ] mod.io received the new build
 - [ ] Stable docs were updated at the site root
+- [ ] `main` has the `chore: release` commit
